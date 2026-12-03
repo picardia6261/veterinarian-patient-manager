@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f6">
+  <title>NarooPet | EMR Klinik Hewan</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7f6;
+      --surface: #fff;
+      --ink: #1c302d;
+      --muted: #71817e;
+      --line: #e0e8e5;
+      --accent: #187a68;
+      --accent-dark: #116251;
+      --accent-soft: #e5f3ee;
+      --danger: #a74b43;
+      --danger-soft: #f9eeec;
+      --shadow: 0 10px 28px rgba(32, 63, 54, .06);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #6ab9a4; outline-offset: 2px; }
+    .shell { max-width: 1160px; margin: auto; padding: 0 24px; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar-inner { min-height: 76px; display: flex; align-items: center; gap: 30px; }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+    .brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 13px; background: var(--accent-soft); color: var(--accent); font-size: 23px; }
+    .brand-name { font-size: 18px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-name small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: .04em; }
+    nav { align-self: stretch; display: flex; align-items: stretch; gap: 6px; }
+    .nav-btn { position: relative; border: 0; background: none; color: var(--muted); padding: 0 14px; font-weight: 600; }
+    .nav-btn.active { color: var(--accent-dark); }
+    .nav-btn.active::after { position: absolute; right: 12px; bottom: -1px; left: 12px; height: 3px; border-radius: 4px 4px 0 0; background: var(--accent); content: ""; }
+    main { padding-top: 37px; padding-bottom: 64px; }
+    .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 5px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(25px, 4vw, 34px); line-height: 1.2; letter-spacing: -1px; }
+    .subheading { margin: 7px 0 0; color: var(--muted); }
+    .date-nav { display: flex; align-items: center; gap: 9px; }
+    .date-label { min-width: 175px; text-align: center; font-weight: 650; }
+    .icon-btn, .btn { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 7px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font-weight: 600; }
+    .icon-btn { width: 40px; padding: 0; font-size: 19px; }
+    .btn:hover, .icon-btn:hover { border-color: #b6d2c9; }
+    .btn-primary { border-color: var(--accent); background: var(--accent); color: white; }
+    .btn-primary:hover { border-color: var(--accent-dark); background: var(--accent-dark); }
+    .btn-quiet { min-height: 34px; padding: 5px 10px; font-size: 13px; }
+    .btn-danger { border-color: #efd7d4; color: var(--danger); background: var(--surface); }
+    .day-summary { display: flex; gap: 10px; margin-bottom: 17px; }
+    .summary-pill { border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; background: var(--surface); color: var(--muted); font-size: 13px; }
+    .summary-pill strong { color: var(--ink); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); gap: 20px; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 19px 21px; border-bottom: 1px solid var(--line); }
+    .card-head h2, .form-title { margin: 0; font-size: 16px; letter-spacing: -.2px; }
+    .count { color: var(--muted); font-size: 13px; }
+    .appointment-list { padding: 4px 21px; }
+    .appointment { display: grid; grid-template-columns: 61px 1fr auto; gap: 15px; align-items: start; padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .appointment:last-child { border-bottom: 0; }
+    .time { padding-top: 1px; color: var(--accent-dark); font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .pet-name { font-weight: 700; }
+    .pet-meta, .visit-reason { color: var(--muted); font-size: 13px; }
+    .visit-reason { margin-top: 5px; }
+    .owner-line { margin-top: 5px; font-size: 13px; }
+    .appointment-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+    .status { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .status-scheduled { background: #eaf3ff; color: #426d9e; }
+    .status-completed { background: var(--accent-soft); color: var(--accent-dark); }
+    .status-cancelled { background: var(--danger-soft); color: var(--danger); }
+    .schedule-form { padding: 20px; }
+    .form-title { margin-bottom: 4px; }
+    .form-help { margin: 0 0 17px; color: var(--muted); font-size: 13px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 650; }
+    .field input, .field select, .field textarea, .search-input { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .field input::placeholder, .field textarea::placeholder { color: #9aa8a5; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-error { min-height: 20px; margin: 0 0 8px; color: var(--danger); font-size: 13px; }
+    .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+    .empty-icon { display: grid; width: 48px; height: 48px; margin: 0 auto 12px; place-items: center; border-radius: 50%; background: var(--accent-soft); font-size: 22px; }
+    .empty strong { display: block; margin-bottom: 4px; color: var(--ink); }
+    .registry-tools { display: flex; gap: 10px; }
+    .search-input { max-width: 340px; }
+    .registry-section { margin-top: 23px; }
+    .registry-section h2 { margin: 0 0 12px; font-size: 15px; }
+    .client-card { padding: 17px 18px; }
+    .client-card h3 { margin: 0 0 3px; font-size: 16px; }
+    .client-card p { margin: 4px 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    .client-card .client-count { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--accent-dark); font-weight: 650; }
+    .registry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .patient-card { padding: 18px; }
+    .patient-top { display: flex; justify-content: space-between; gap: 12px; }
+    .species-tag { border-radius: 999px; padding: 3px 9px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .patient-card h3 { margin: 0 0 3px; font-size: 17px; }
+    .patient-card p { margin: 4px 0; color: var(--muted); font-size: 13px; }
+    .patient-owner { margin-top: 15px !important; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink) !important; font-weight: 600; }
+    .patient-card .patient-actions { margin-top: 14px; }
+    .record-header { margin-bottom: 18px; }
+    .record-identity { padding: 18px 20px; }
+    .record-identity h2 { margin: 0; color: var(--ink); font-size: 21px; letter-spacing: -.4px; text-transform: none; }
+    .record-identity p { margin: 5px 0 0; color: var(--muted); }
+    .record-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .95fr); gap: 18px; align-items: start; }
+    .record-card { padding: 20px; }
+    .record-history { display: flex; flex-direction: column; gap: 12px; }
+    .visit-entry { padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+    .visit-entry h3 { margin: 0; font-size: 15px; }
+    .visit-entry p { margin: 8px 0 0; overflow-wrap: anywhere; }
+    .visit-entry .visit-label { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .visit-entry details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+    .visit-entry summary { cursor: pointer; color: var(--accent-dark); font-size: 13px; font-weight: 650; }
+    .exam-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px 12px; margin-top: 10px; font-size: 13px; }
+    .exam-results p { margin: 0; }
+    .exam-results strong { display: block; }
+    .diagnosis-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .diagnosis-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 7px 4px 10px; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; font-weight: 600; }
+    .diagnosis-chip button { border: 0; padding: 0 2px; background: transparent; color: inherit; font-size: 17px; line-height: 1; }
+    .exam-summary { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .exam-overlay { position: fixed; inset: 0; z-index: 5; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 24px 12px; background: rgba(15, 30, 26, .48); }
+    .exam-modal { width: min(760px, 100%); padding: 20px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+    .exam-modal h2 { margin: 0 0 15px; font-size: 19px; }
+    .exam-vitals { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+    .exam-systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 9px; margin-top: 14px; }
+    .exam-system { padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
+    .exam-system label { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; font-size: 13px; font-weight: 650; }
+    .exam-system input[type="text"], .exam-vitals input { width: 100%; min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); }
+    .exam-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 17px; }
+    .registration-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .registration-card { padding: 22px; }
+    .registration-card .form-title { font-size: 18px; }
+    .registration-card .form-help { margin-top: 5px; margin-bottom: 20px; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 4; max-width: calc(100vw - 40px); padding: 12px 17px; border-radius: 10px; background: #203d35; color: white; box-shadow: var(--shadow); }
+    .loading { padding: 40px 20px; color: var(--muted); text-align: center; }
+    [hidden] { display: none !important; }
+    @media (max-width: 760px) {
+      .shell { padding-right: 16px; padding-left: 16px; }
+      .topbar-inner { min-height: 67px; flex-wrap: wrap; gap: 10px; padding-top: 10px; }
+      nav { order: 2; width: 100%; height: 44px; }
+      .nav-btn { flex: 1; padding: 0 6px; font-size: 13px; }
+      .nav-btn.active::after { right: 4px; left: 4px; }
+      main { padding-top: 27px; }
+      .page-heading { align-items: start; flex-direction: column; }
+      .date-nav { align-self: stretch; justify-content: space-between; }
+      .layout, .registration-grid, .record-layout { grid-template-columns: 1fr; }
+      .schedule-form { order: -1; }
+      .appointment { grid-template-columns: 51px 1fr; gap: 10px; }
+      .appointment-actions { grid-column: 2; }
+      .registry-tools { flex-direction: column; align-items: stretch; }
+      .search-input { max-width: none; }
+    }
+    @media (max-width: 420px) {
+      .date-label { min-width: 0; font-size: 13px; }
+      .field-grid { grid-template-columns: 1fr; gap: 0; }
+      .appointment-list { padding-right: 14px; padding-left: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#" aria-label="NarooPet beranda">
+        <span class="brand-mark" aria-hidden="true">✚</span>
+        <span class="brand-name">NarooPet<small>KLINIK HEWAN</small></span>
+      </a>
+      <nav aria-label="Navigasi utama">
+        <button class="nav-btn active" data-view="schedule">Jadwal</button>
+        <button class="nav-btn" data-view="patients">Pasien &amp; pemilik</button>
+        <button class="nav-btn" data-view="register">Pendaftaran</button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="schedule-view">
+      <div class="page-heading">
+        <div><p class="eyebrow">Operasional klinik</p><h1>Jadwal harian</h1><p class="subheading">Atur kunjungan dan lihat janji temu pasien.</p></div>
+        <div class="date-nav" aria-label="Pilih tanggal jadwal">
+          <button class="icon-btn" id="previous-day" aria-label="Hari sebelumnya">‹</button>
+          <span class="date-label" id="selected-date-label"></span>
+          <button class="icon-btn" id="next-day" aria-label="Hari berikutnya">›</button>
+          <button class="btn btn-quiet" id="today-button">Hari ini</button>
+        </div>
+      </div>
+      <div class="day-summary"><span class="summary-pill"><strong id="appointment-count">0</strong> janji temu</span><span class="summary-pill"><strong id="remaining-count">0</strong> terjadwal</span></div>
+      <div class="layout">
+        <section class="card" aria-label="Daftar janji temu">
+          <div class="card-head"><h2>Janji temu</h2><span class="count" id="list-date"></span></div>
+          <div id="appointment-list" class="appointment-list"></div>
+        </section>
+        <section class="card schedule-form">
+          <h2 class="form-title">Buat janji temu</h2>
+          <p class="form-help">Pilih pasien dan waktu kunjungan.</p>
+          <form id="appointment-form">
+            <div class="field"><label for="appointment-patient">Pasien</label><select id="appointment-patient" required><option value="">Pilih pasien</option></select></div>
+            <div class="field-grid">
+              <div class="field"><label for="appointment-time">Waktu</label><input id="appointment-time" type="time" value="09:00" required></div>
+              <div class="field"><label for="appointment-date">Tanggal</label><input id="appointment-date" type="date" required></div>
+            </div>
+            <div class="field"><label for="appointment-reason">Keperluan</label><textarea id="appointment-reason" placeholder="Contoh: vaksinasi, pemeriksaan rutin"></textarea></div>
+            <p class="form-error" id="appointment-error" role="alert"></p>
+            <button class="btn btn-primary" type="submit">＋&nbsp; Simpan janji temu</button>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <section id="patients-view" hidden>
+      <div class="page-heading">
+        <div><p class="eyebrow">Data klinik</p><h1>Pasien &amp; pemilik</h1><p class="subheading">Daftar pemilik dan hewan yang terdaftar di klinik.</p></div>
+        <div class="registry-tools"><input id="patient-search" class="search-input" type="search" placeholder="Cari nama hewan atau pemilik"><button class="btn btn-primary" data-go="register">＋&nbsp; Pendaftaran baru</button></div>
+      </div>
+      <section class="registry-section">
+        <h2>Pemilik terdaftar <span class="count" id="client-count"></span></h2>
+        <div id="client-grid" class="registry-grid"></div>
+      </section>
+      <section class="registry-section">
+        <h2>Pasien terdaftar <span class="count" id="patient-count"></span></h2>
+        <div id="patient-grid" class="registry-grid"></div>
+      </section>
+    </section>
+
+    <section id="record-view" hidden>
+      <div class="page-heading record-header">
+        <div><p class="eyebrow">Catatan klinis</p><h1>Rekam medis pasien</h1><p class="subheading">Riwayat dan formulir checkup pasien.</p></div>
+        <button class="btn" id="record-back">←&nbsp; Kembali</button>
+      </div>
+      <div class="card record-identity" id="record-identity"></div>
+      <div class="record-layout" style="margin-top:18px">
+        <section class="card record-card">
+          <div class="card-head" style="padding:0 0 14px;border:0"><h2>Riwayat kunjungan</h2><span class="count" id="visit-count"></span></div>
+          <div class="record-history" id="visit-history"></div>
+        </section>
+        <section class="card record-card">
+          <h2 class="form-title">Catat checkup</h2>
+          <p class="form-help">Simpan anamnesa, diagnosa, terapi, serta pemeriksaan fisik.</p>
+          <form id="visit-form">
+            <div class="field"><label for="visit-date">Tanggal kunjungan *</label><input id="visit-date" type="date" required></div>
+            <div class="field"><label for="visit-anamnesis">Anamnesa / keluhan *</label><textarea id="visit-anamnesis" placeholder="Keluhan utama, durasi, riwayat, nafsu makan, dan informasi dari pemilik"></textarea></div>
+            <div class="field">
+              <label for="visit-diagnosis-input">Diagnosa</label>
+              <input id="visit-diagnosis-input" placeholder="Ketik diagnosa lalu tekan Enter" autocomplete="off">
+              <div class="diagnosis-chips" id="visit-diagnoses"></div>
+            </div>
+            <div class="field"><label for="visit-treatment">Terapi / tindakan</label><textarea id="visit-treatment" placeholder="Tindakan, obat, dosis, dan instruksi tindak lanjut"></textarea></div>
+            <div class="field">
+              <button class="btn" id="open-exam" type="button">Pemeriksaan fisik detail…</button>
+              <p class="exam-summary" id="exam-summary">Belum ada pemeriksaan fisik yang diisi.</p>
+            </div>
+            <p class="form-error" id="visit-error" role="alert"></p>
+            <button class="btn btn-primary" type="submit">Simpan catatan checkup</button>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <section id="register-view" hidden>
+      <div class="page-heading"><div><p class="eyebrow">Data baru</p><h1>Pendaftaran</h1><p class="subheading">Daftarkan pemilik terlebih dahulu, lalu tambahkan satu atau beberapa pasien.</p></div></div>
+      <div class="registration-grid">
+        <section class="card registration-card">
+          <h2 class="form-title">Daftarkan pemilik</h2>
+          <p class="form-help">Pemilik adalah klien yang bertanggung jawab atas pasien.</p>
+          <form id="client-form">
+            <div class="field"><label for="client-name">Nama pemilik *</label><input id="client-name" name="name" autocomplete="name" required placeholder="Nama lengkap"></div>
+            <div class="field"><label for="client-phone">Nomor telepon *</label><input id="client-phone" name="phone" type="tel" autocomplete="tel" required placeholder="08xx xxxx xxxx"></div>
+            <div class="field"><label for="client-email">Email</label><input id="client-email" name="email" type="email" autocomplete="email" placeholder="nama@email.com"></div>
+            <div class="field"><label for="client-address">Alamat</label><textarea id="client-address" name="address" autocomplete="street-address" placeholder="Alamat pemilik"></textarea></div>
+            <p class="form-error" id="client-error" role="alert"></p>
+            <button class="btn btn-primary" type="submit">Daftarkan pemilik</button>
+          </form>
+        </section>
+        <section class="card registration-card">
+          <h2 class="form-title">Daftarkan pasien</h2>
+          <p class="form-help">Setiap pasien adalah hewan yang terhubung ke satu pemilik.</p>
+          <form id="patient-form">
+            <div class="field"><label for="patient-client">Pemilik *</label><select id="patient-client" required><option value="">Pilih pemilik</option></select></div>
+            <div class="field"><label for="patient-name">Nama pasien *</label><input id="patient-name" required placeholder="Nama hewan"></div>
+            <div class="field-grid">
+              <div class="field"><label for="patient-species">Jenis hewan *</label><select id="patient-species" required><option value="">Pilih jenis</option><option>Kucing</option><option>Anjing</option><option>Kelinci</option><option>Burung</option><option>Reptil</option><option>Lainnya</option></select></div>
+              <div class="field"><label for="patient-sex">Jenis kelamin</label><select id="patient-sex"><option value="">Belum diketahui</option><option>Jantan</option><option>Betina</option></select></div>
+            </div>
+            <div class="field-grid">
+              <div class="field"><label for="patient-breed">Ras</label><input id="patient-breed" placeholder="Contoh: domestik"></div>
+              <div class="field"><label for="patient-birth-date">Tanggal lahir</label><input id="patient-birth-date" type="date"></div>
+            </div>
+            <div class="field"><label for="patient-notes">Catatan</label><textarea id="patient-notes" placeholder="Warna, ciri khusus, atau catatan lain"></textarea></div>
+            <p class="form-error" id="patient-error" role="alert"></p>
+            <button class="btn btn-primary" type="submit">Daftarkan pasien</button>
+          </form>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script>
+    const state = {
+      date: localDate(),
+      clients: [],
+      patients: [],
+      appointments: [],
+      recordPatient: null,
+      recordAppointmentId: null,
+      recordReturnView: "patients",
+      visits: [],
+      visitDraft: null,
+    };
+    const examSystems = [
+      "Mata", "Telinga", "Hidung & tenggorokan", "Mulut, gigi & gusi",
+      "Kulit & bulu", "Muskuloskeletal", "Paru", "Jantung",
+      "Sistem pencernaan", "Abdomen", "Urogenital", "Neurologis",
+    ];
+    const examVitals = [
+      ["weight", "Berat badan (kg)"],
+      ["temperature", "Suhu (°C)"],
+      ["heart_rate", "HR"],
+      ["respiratory_rate", "RR"],
+      ["crt", "CRT"],
+      ["mucous_membranes", "Membran mukosa"],
+    ];
+
+    function localDate(date = new Date()) {
+      const offset = date.getTimezoneOffset();
+      return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[char]);
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...options.headers },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Permintaan gagal.");
+      return data;
+    }
+
+    function showToast(message) {
+      const toast = document.querySelector("#toast");
+      toast.textContent = message;
+      toast.hidden = false;
+      clearTimeout(showToast.timeout);
+      showToast.timeout = setTimeout(() => { toast.hidden = true; }, 2800);
+    }
+
+    function showError(id, error) {
+      document.querySelector(`#${id}`).textContent = error.message;
+    }
+
+    function formatDate(value, options = { weekday: "long", day: "numeric", month: "long", year: "numeric" }) {
+      return new Intl.DateTimeFormat("id-ID", options).format(new Date(`${value}T12:00:00`));
+    }
+
+    async function refreshData() {
+      const [clients, patients] = await Promise.all([
+        api("/api/clients"),
+        api("/api/patients"),
+      ]);
+      state.clients = clients;
+      state.patients = patients;
+      populateSelects();
+      renderPatients();
+      await refreshAppointments();
+    }
+
+    async function refreshAppointments() {
+      state.appointments = await api(`/api/appointments?date=${encodeURIComponent(state.date)}`);
+      renderSchedule();
+    }
+
+    function populateSelects() {
+      const patientSelect = document.querySelector("#appointment-patient");
+      const patientValue = patientSelect.value;
+      patientSelect.innerHTML = `<option value="">Pilih pasien</option>${state.patients.map((patient) =>
+        `<option value="${patient.id}">${escapeHTML(patient.name)} · ${escapeHTML(patient.client_name)}</option>`
+      ).join("")}`;
+      if (state.patients.some((patient) => String(patient.id) === patientValue)) patientSelect.value = patientValue;
+
+      const clientSelect = document.querySelector("#patient-client");
+      const clientValue = clientSelect.value;
+      clientSelect.innerHTML = `<option value="">Pilih pemilik</option>${state.clients.map((client) =>
+        `<option value="${client.id}">${escapeHTML(client.name)} · ${escapeHTML(client.phone)}</option>`
+      ).join("")}`;
+      if (state.clients.some((client) => String(client.id) === clientValue)) clientSelect.value = clientValue;
+    }
+
+    function renderSchedule() {
+      const formatted = formatDate(state.date);
+      document.querySelector("#selected-date-label").textContent = formatted;
+      document.querySelector("#list-date").textContent = formatted;
+      document.querySelector("#appointment-date").value = state.date;
+      document.querySelector("#appointment-count").textContent = state.appointments.length;
+      document.querySelector("#remaining-count").textContent =
+        state.appointments.filter((item) => item.status === "scheduled").length;
+      const list = document.querySelector("#appointment-list");
+      if (!state.appointments.length) {
+        list.innerHTML = `<div class="empty"><span class="empty-icon" aria-hidden="true">◷</span><strong>Belum ada janji temu</strong>Jadwal pada tanggal ini masih kosong.</div>`;
+        return;
+      }
+      list.innerHTML = state.appointments.map((item) => {
+        const time = item.scheduled_at.slice(11, 16);
+        const statusNames = { scheduled: "Terjadwal", completed: "Selesai", cancelled: "Dibatalkan" };
+        const statusActions = `${item.status !== "cancelled" ? `<button class="btn btn-quiet" data-checkup="${item.patient_id}" data-appointment="${item.id}">Catat checkup</button>` : ""}${item.status === "scheduled"
+          ? `<button class="btn btn-quiet" data-status="completed" data-id="${item.id}">Selesai</button><button class="btn btn-danger btn-quiet" data-status="cancelled" data-id="${item.id}">Batalkan</button>`
+          : ""}`;
+        return `<article class="appointment">
+          <time class="time" datetime="${escapeHTML(item.scheduled_at)}">${escapeHTML(time)}</time>
+          <div><div class="pet-name">${escapeHTML(item.patient_name)} <span class="pet-meta">· ${escapeHTML(item.species)}${item.breed ? `, ${escapeHTML(item.breed)}` : ""}</span></div>
+            <div class="owner-line">${escapeHTML(item.client_name)} · ${escapeHTML(item.client_phone)}</div>
+            ${item.reason ? `<div class="visit-reason">${escapeHTML(item.reason)}</div>` : ""}
+          </div>
+          <div class="appointment-actions"><span class="status status-${item.status}">${statusNames[item.status]}</span>${statusActions}</div>
+        </article>`;
+      }).join("");
+    }
+
+    function renderPatients(query = document.querySelector("#patient-search").value) {
+      const normalized = query.trim().toLocaleLowerCase("id");
+      const clients = state.clients.filter((client) =>
+        `${client.name} ${client.phone} ${client.email} ${client.address}`
+          .toLocaleLowerCase("id").includes(normalized)
+      );
+      document.querySelector("#client-count").textContent = `(${clients.length})`;
+      const clientGrid = document.querySelector("#client-grid");
+      clientGrid.innerHTML = clients.length ? clients.map((client) => `<article class="card client-card">
+        <h3>${escapeHTML(client.name)}</h3>
+        <p>${escapeHTML(client.phone)}${client.email ? ` · ${escapeHTML(client.email)}` : ""}</p>
+        ${client.address ? `<p>${escapeHTML(client.address)}</p>` : ""}
+        <p class="client-count">${client.patient_count} pasien terdaftar</p>
+      </article>`).join("") : `<div class="card empty"><strong>${state.clients.length ? "Pemilik tidak ditemukan" : "Belum ada pemilik terdaftar"}</strong></div>`;
+      const results = state.patients.filter((patient) =>
+        `${patient.name} ${patient.client_name} ${patient.client_phone} ${patient.species} ${patient.breed}`
+          .toLocaleLowerCase("id").includes(normalized)
+      );
+      document.querySelector("#patient-count").textContent = `(${results.length})`;
+      const grid = document.querySelector("#patient-grid");
+      if (!results.length) {
+        grid.innerHTML = `<div class="card empty"><span class="empty-icon" aria-hidden="true">♡</span><strong>${state.patients.length ? "Pasien tidak ditemukan" : "Belum ada pasien terdaftar"}</strong>${state.patients.length ? "Coba kata pencarian lain." : "Daftarkan pemilik dan pasien untuk mulai menggunakan klinik."}</div>`;
+        return;
+      }
+      grid.innerHTML = results.map((patient) => `<article class="card patient-card">
+        <div class="patient-top"><div><h3>${escapeHTML(patient.name)}</h3><p>${escapeHTML(patient.breed || "Ras belum dicatat")}${patient.sex ? ` · ${escapeHTML(patient.sex)}` : ""}</p></div><span class="species-tag">${escapeHTML(patient.species)}</span></div>
+        ${patient.birth_date ? `<p>Lahir ${escapeHTML(formatDate(patient.birth_date, { day: "numeric", month: "short", year: "numeric" }))}</p>` : ""}
+        ${patient.notes ? `<p>${escapeHTML(patient.notes)}</p>` : ""}
+        <p class="patient-owner">${escapeHTML(patient.client_name)} · ${escapeHTML(patient.client_phone)}</p>
+        <div class="patient-actions"><button class="btn btn-quiet" data-open-record="${patient.id}">Buka rekam medis</button></div>
+      </article>`).join("");
+    }
+
+    function setView(name) {
+      for (const view of ["schedule", "patients", "record", "register"]) {
+        document.querySelector(`#${view}-view`).hidden = view !== name;
+        const navButton = document.querySelector(`[data-view="${view}"]`);
+        if (navButton) navButton.classList.toggle("active", view === name);
+      }
+    }
+
+    function emptyExam() {
+      return {
+        vitals: {},
+        systems: examSystems.map(() => ({ normal: false, findings: "" })),
+      };
+    }
+
+    async function openPatientRecord(patientId, appointmentId = null, returnView = "patients", visitDate = localDate()) {
+      const patient = state.patients.find((item) => item.id === patientId);
+      if (!patient) {
+        showToast("Data pasien tidak ditemukan.");
+        return;
+      }
+      state.recordPatient = patient;
+      state.recordAppointmentId = appointmentId;
+      state.recordReturnView = returnView;
+      state.visitDraft = { date: visitDate, diagnoses: [], exam: emptyExam() };
+      document.querySelector("#record-identity").innerHTML =
+        `<h2>${escapeHTML(patient.name)} <span class="species-tag">${escapeHTML(patient.species)}</span></h2>
+        <p>${escapeHTML(patient.breed || "Ras belum dicatat")}${patient.sex ? ` · ${escapeHTML(patient.sex)}` : ""} · Pemilik: ${escapeHTML(patient.client_name)} (${escapeHTML(patient.client_phone)})</p>`;
+      document.querySelector("#visit-date").value = visitDate;
+      document.querySelector("#visit-anamnesis").value = "";
+      document.querySelector("#visit-treatment").value = "";
+      document.querySelector("#visit-error").textContent = "";
+      document.querySelector("#visit-history").innerHTML = `<div class="empty">Memuat riwayat kunjungan…</div>`;
+      renderVisitDiagnoses();
+      renderExamSummary();
+      setView("record");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      try {
+        state.visits = await api(`/api/patients/${patientId}/visits`);
+        renderVisitHistory();
+      } catch (error) {
+        document.querySelector("#visit-history").innerHTML =
+          `<div class="empty"><strong>Riwayat gagal dimuat</strong>${escapeHTML(error.message)}</div>`;
+      }
+    }
+
+    function renderVisitDiagnoses() {
+      const box = document.querySelector("#visit-diagnoses");
+      box.innerHTML = state.visitDraft.diagnoses.map((diagnosis, index) =>
+        `<span class="diagnosis-chip">${escapeHTML(diagnosis)}<button type="button" aria-label="Hapus diagnosa ${escapeHTML(diagnosis)}" data-remove-diagnosis="${index}">×</button></span>`
+      ).join("");
+    }
+
+    function addVisitDiagnosis(value) {
+      const diagnosis = value.trim();
+      if (!diagnosis) return;
+      if (!state.visitDraft.diagnoses.some((item) => item.toLocaleLowerCase("id") === diagnosis.toLocaleLowerCase("id"))) {
+        state.visitDraft.diagnoses.push(diagnosis);
+        renderVisitDiagnoses();
+      }
+      document.querySelector("#visit-diagnosis-input").value = "";
+    }
+
+    function renderExamSummary() {
+      const exam = state.visitDraft.exam;
+      const vitalCount = Object.values(exam.vitals).filter((value) => value.trim()).length;
+      const systemCount = exam.systems.filter((item) => item.normal || item.findings.trim()).length;
+      document.querySelector("#exam-summary").textContent = vitalCount || systemCount
+        ? `${vitalCount} nilai vital dan ${systemCount} sistem tubuh diisi.`
+        : "Belum ada pemeriksaan fisik yang diisi.";
+    }
+
+    function renderVisitHistory() {
+      const history = document.querySelector("#visit-history");
+      document.querySelector("#visit-count").textContent = `${state.visits.length} kunjungan`;
+      if (!state.visits.length) {
+        history.innerHTML = `<div class="empty"><span class="empty-icon" aria-hidden="true">＋</span><strong>Belum ada catatan checkup</strong>Catatan yang disimpan akan muncul di sini.</div>`;
+        return;
+      }
+      history.innerHTML = state.visits.map((visit) => {
+        const hasVitals = Object.values(visit.exam.vitals || {}).some((value) => value);
+        const systems = (visit.exam.systems || []).map((item, index) => ({ ...item, name: examSystems[index] }))
+          .filter((item) => item.name && (item.normal || item.findings));
+        const examContent = hasVitals || systems.length
+          ? `<details><summary>Pemeriksaan fisik detail</summary>
+              <div class="exam-results">${examVitals.map(([key, label]) => {
+                const value = visit.exam.vitals?.[key];
+                return value ? `<p><strong>${escapeHTML(label)}</strong>${escapeHTML(value)}</p>` : "";
+              }).join("")}
+              ${systems.map((item) => `<p><strong>${escapeHTML(item.name)}</strong>${item.normal ? "Normal" : ""}${item.normal && item.findings ? " · " : ""}${escapeHTML(item.findings)}</p>`).join("")}</div>
+            </details>`
+          : "";
+        return `<article class="visit-entry">
+          <h3>${escapeHTML(formatDate(visit.visit_date, { day: "numeric", month: "long", year: "numeric" }))}</h3>
+          ${visit.anamnesis ? `<p><span class="visit-label">Anamnesa</span><br>${escapeHTML(visit.anamnesis).replace(/\n/g, "<br>")}</p>` : ""}
+          ${visit.diagnoses.length ? `<p><span class="visit-label">Diagnosa</span><br>${visit.diagnoses.map(escapeHTML).join(", ")}</p>` : ""}
+          ${visit.treatment ? `<p><span class="visit-label">Terapi / tindakan</span><br>${escapeHTML(visit.treatment).replace(/\n/g, "<br>")}</p>` : ""}
+          ${examContent}
+        </article>`;
+      }).join("");
+    }
+
+    function openExamModal() {
+      const exam = state.visitDraft.exam;
+      const overlay = document.createElement("div");
+      overlay.className = "exam-overlay";
+      overlay.innerHTML = `<section class="exam-modal" role="dialog" aria-modal="true" aria-labelledby="exam-title">
+        <h2 id="exam-title">Pemeriksaan fisik · ${escapeHTML(state.recordPatient.name)}</h2>
+        <div class="exam-vitals">${examVitals.map(([key, label]) => `<div class="field">
+          <label for="exam-${key}">${escapeHTML(label)}</label>
+          <input id="exam-${key}" value="${escapeHTML(exam.vitals[key] || "")}" autocomplete="off">
+        </div>`).join("")}</div>
+        <button class="btn btn-quiet" type="button" id="mark-all-normal" style="margin-top:8px">Tandai semua normal</button>
+        <div class="exam-systems">${examSystems.map((name, index) => `<div class="exam-system">
+          <label><input type="checkbox" id="exam-normal-${index}" ${exam.systems[index]?.normal ? "checked" : ""}> ${index + 1}. ${escapeHTML(name)}: Normal</label>
+          <input type="text" id="exam-findings-${index}" aria-label="Temuan ${escapeHTML(name)}" placeholder="Temuan lain" value="${escapeHTML(exam.systems[index]?.findings || "")}">
+        </div>`).join("")}</div>
+        <div class="exam-controls">
+          <button class="btn" type="button" id="cancel-exam">Batal</button>
+          <button class="btn btn-primary" type="button" id="save-exam">Simpan pemeriksaan</button>
+        </div>
+      </section>`;
+      document.body.appendChild(overlay);
+      overlay.querySelector("#mark-all-normal").addEventListener("click", () => {
+        examSystems.forEach((_, index) => { overlay.querySelector(`#exam-normal-${index}`).checked = true; });
+      });
+      overlay.querySelector("#cancel-exam").addEventListener("click", () => overlay.remove());
+      overlay.addEventListener("click", (event) => {
+        if (event.target === overlay) overlay.remove();
+      });
+      overlay.querySelector("#save-exam").addEventListener("click", () => {
+        const vitals = {};
+        examVitals.forEach(([key]) => { vitals[key] = overlay.querySelector(`#exam-${key}`).value.trim(); });
+        const systems = examSystems.map((_, index) => ({
+          normal: overlay.querySelector(`#exam-normal-${index}`).checked,
+          findings: overlay.querySelector(`#exam-findings-${index}`).value.trim(),
+        }));
+        state.visitDraft.exam = { vitals, systems };
+        renderExamSummary();
+        overlay.remove();
+      });
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((button) => {
+      button.addEventListener("click", () => setView(button.dataset.view));
+    });
+    document.querySelectorAll("[data-go]").forEach((button) => {
+      button.addEventListener("click", () => setView(button.dataset.go));
+    });
+    document.querySelector(".brand").addEventListener("click", (event) => {
+      event.preventDefault();
+      setView("schedule");
+    });
+    document.querySelector("#record-back").addEventListener("click", () => setView(state.recordReturnView));
+    document.querySelector("#patient-grid").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-open-record]");
+      if (button) openPatientRecord(Number(button.dataset.openRecord));
+    });
+    document.querySelector("#previous-day").addEventListener("click", async () => {
+      const day = new Date(`${state.date}T12:00:00`);
+      day.setDate(day.getDate() - 1);
+      state.date = localDate(day);
+      await refreshAppointments();
+    });
+    document.querySelector("#next-day").addEventListener("click", async () => {
+      const day = new Date(`${state.date}T12:00:00`);
+      day.setDate(day.getDate() + 1);
+      state.date = localDate(day);
+      await refreshAppointments();
+    });
+    document.querySelector("#today-button").addEventListener("click", async () => {
+      state.date = localDate();
+      await refreshAppointments();
+    });
+    document.querySelector("#appointment-date").addEventListener("change", (event) => {
+      state.date = event.target.value || localDate();
+      refreshAppointments().catch((error) => showError("appointment-error", error));
+    });
+    document.querySelector("#appointment-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showError("appointment-error", { message: "" });
+      const data = {
+        patient_id: Number(document.querySelector("#appointment-patient").value),
+        date: document.querySelector("#appointment-date").value,
+        time: document.querySelector("#appointment-time").value,
+        reason: document.querySelector("#appointment-reason").value,
+      };
+      try {
+        await api("/api/appointments", { method: "POST", body: JSON.stringify(data) });
+        document.querySelector("#appointment-reason").value = "";
+        await refreshAppointments();
+        showToast("Janji temu berhasil disimpan.");
+      } catch (error) {
+        showError("appointment-error", error);
+      }
+    });
+    document.querySelector("#appointment-list").addEventListener("click", async (event) => {
+      const checkupButton = event.target.closest("[data-checkup]");
+      if (checkupButton) {
+        const appointment = state.appointments.find((item) => item.id === Number(checkupButton.dataset.appointment));
+        if (appointment) {
+          await openPatientRecord(
+            appointment.patient_id,
+            appointment.id,
+            "schedule",
+            appointment.scheduled_at.slice(0, 10),
+          );
+        }
+        return;
+      }
+      const button = event.target.closest("[data-status]");
+      if (!button) return;
+      try {
+        await api(`/api/appointments/${button.dataset.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: button.dataset.status }),
+        });
+        await refreshAppointments();
+        showToast(button.dataset.status === "completed" ? "Janji temu ditandai selesai." : "Janji temu dibatalkan.");
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+    document.querySelector("#visit-diagnosis-input").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addVisitDiagnosis(event.currentTarget.value);
+      }
+    });
+    document.querySelector("#visit-diagnoses").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-remove-diagnosis]");
+      if (!button) return;
+      state.visitDraft.diagnoses.splice(Number(button.dataset.removeDiagnosis), 1);
+      renderVisitDiagnoses();
+    });
+    document.querySelector("#open-exam").addEventListener("click", openExamModal);
+    document.querySelector("#visit-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const error = document.querySelector("#visit-error");
+      const saveButton = event.currentTarget.querySelector('[type="submit"]');
+      error.textContent = "";
+      saveButton.disabled = true;
+      const date = document.querySelector("#visit-date").value;
+      const data = {
+        patient_id: state.recordPatient.id,
+        appointment_id: state.recordAppointmentId,
+        date,
+        anamnesis: document.querySelector("#visit-anamnesis").value,
+        diagnoses: state.visitDraft.diagnoses,
+        treatment: document.querySelector("#visit-treatment").value,
+        exam: state.visitDraft.exam,
+      };
+      try {
+        const visit = await api("/api/visits", { method: "POST", body: JSON.stringify(data) });
+        state.visits.unshift(visit);
+        renderVisitHistory();
+        document.querySelector("#visit-anamnesis").value = "";
+        document.querySelector("#visit-treatment").value = "";
+        state.recordAppointmentId = null;
+        state.visitDraft = { date, diagnoses: [], exam: emptyExam() };
+        renderVisitDiagnoses();
+        renderExamSummary();
+        showToast("Catatan checkup berhasil disimpan.");
+      } catch (requestError) {
+        error.textContent = requestError.message;
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+    document.querySelector("#client-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showError("client-error", { message: "" });
+      const form = event.currentTarget;
+      const data = Object.fromEntries(new FormData(form).entries());
+      try {
+        const client = await api("/api/clients", { method: "POST", body: JSON.stringify(data) });
+        form.reset();
+        await refreshData();
+        showToast("Pemilik berhasil didaftarkan. Sekarang tambahkan pasiennya.");
+        document.querySelector("#patient-client").value = String(client.id);
+      } catch (error) {
+        showError("client-error", error);
+      }
+    });
+    document.querySelector("#patient-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showError("patient-error", { message: "" });
+      const form = event.currentTarget;
+      const data = {
+        client_id: Number(document.querySelector("#patient-client").value),
+        name: document.querySelector("#patient-name").value,
+        species: document.querySelector("#patient-species").value,
+        sex: document.querySelector("#patient-sex").value,
+        breed: document.querySelector("#patient-breed").value,
+        birth_date: document.querySelector("#patient-birth-date").value,
+        notes: document.querySelector("#patient-notes").value,
+      };
+      try {
+        await api("/api/patients", { method: "POST", body: JSON.stringify(data) });
+        form.reset();
+        await refreshData();
+        showToast("Pasien berhasil didaftarkan.");
+      } catch (error) {
+        showError("patient-error", error);
+      }
+    });
+    document.querySelector("#patient-search").addEventListener("input", (event) => renderPatients(event.target.value));
+
+    refreshData().catch((error) => {
+      document.querySelector("#appointment-list").innerHTML =
+        `<div class="empty"><strong>Tidak dapat memuat data</strong>${escapeHTML(error.message)} Pastikan server berjalan lalu muat ulang halaman.</div>`;
+    });
+  </script>
+</body>
+</html>
