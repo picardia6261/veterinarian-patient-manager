@@ -4,6 +4,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from http.cookiejar import CookieJar
 from datetime import date
 from pathlib import Path
 from http.server import ThreadingHTTPServer
@@ -15,11 +16,24 @@ class ApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         server.DATABASE = Path(self.temp.name) / "test.sqlite3"
+        server.DATABASE_URL = ""
+        server.APP_USERNAME = "test-clinic"
+        server.APP_PASSWORD = "test-password"
+        server.SESSION_SECRET = "test-session-secret-with-more-than-thirty-two-bytes"
         server.initialize_database()
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.AppHandler)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
         self.base = "http://127.0.0.1:%s" % self.httpd.server_address[1]
+        self.opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(CookieJar())
+        )
+        status, _ = self.request(
+            "/api/login",
+            "POST",
+            {"username": server.APP_USERNAME, "password": server.APP_PASSWORD},
+        )
+        self.assertEqual(status, 200)
 
     def tearDown(self):
         self.httpd.shutdown()
@@ -27,7 +41,7 @@ class ApiTests(unittest.TestCase):
         self.thread.join()
         self.temp.cleanup()
 
-    def request(self, path, method="GET", payload=None):
+    def request(self, path, method="GET", payload=None, opener=None):
         body = None if payload is None else json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(
             self.base + path,
@@ -36,10 +50,38 @@ class ApiTests(unittest.TestCase):
             headers={"Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request) as response:
+            with (opener or self.opener).open(request) as response:
                 return response.status, json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as error:
             return error.code, json.loads(error.read().decode("utf-8"))
+
+    def test_api_requires_login_and_rejects_wrong_credentials(self):
+        anonymous = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(CookieJar())
+        )
+        status, response = self.request("/api/clients", opener=anonymous)
+        self.assertEqual(status, 401)
+        self.assertIn("masuk", response["error"].lower())
+
+        status, response = self.request(
+            "/api/login",
+            "POST",
+            {"username": server.APP_USERNAME, "password": "wrong"},
+            opener=anonymous,
+        )
+        self.assertEqual(status, 401)
+        self.assertIn("salah", response["error"].lower())
+
+    def test_logout_clears_session_and_healthcheck_succeeds(self):
+        status, response = self.request("/healthz")
+        self.assertEqual(status, 200)
+        self.assertEqual(response["status"], "ok")
+
+        status, response = self.request("/api/logout", "POST", {})
+        self.assertEqual(status, 200)
+        self.assertFalse(response["authenticated"])
+        status, response = self.request("/api/clients")
+        self.assertEqual(status, 401)
 
     def register_owner_and_pet(self):
         status, owner = self.request(
