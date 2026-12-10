@@ -1,3 +1,4 @@
+import io
 import json
 import sqlite3
 import tempfile
@@ -9,8 +10,10 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 from http.server import ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 import server
+import wsgi
 
 
 class ApiTests(unittest.TestCase):
@@ -43,6 +46,27 @@ class ApiTests(unittest.TestCase):
         except urllib.error.HTTPError as error:
             return error.code, json.loads(error.read().decode("utf-8"))
 
+    def wsgi_request(self, path, method="GET", payload=None):
+        body = b"" if payload is None else json.dumps(payload).encode("utf-8")
+        parsed = urlsplit(path)
+        environ = {
+            "REQUEST_METHOD": method,
+            "PATH_INFO": parsed.path,
+            "QUERY_STRING": parsed.query,
+            "CONTENT_LENGTH": str(len(body)),
+            "wsgi.input": io.BytesIO(body),
+        }
+        response_data = {}
+
+        def start_response(status, headers):
+            response_data["status"] = int(status.split()[0])
+            response_data["headers"] = dict(headers)
+
+        response_body = b"".join(wsgi.application(environ, start_response))
+        if response_data["headers"]["Content-Type"].startswith("application/json"):
+            return response_data["status"], json.loads(response_body.decode("utf-8"))
+        return response_data["status"], response_body
+
     def register_owner_and_pet(self):
         status, owner = self.request(
             "/api/clients",
@@ -68,6 +92,42 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(patients[0]["id"], pet["id"])
         self.assertEqual(patients[0]["client_name"], "Rina Putri")
+
+    def test_wsgi_application_serves_frontend_and_api(self):
+        status, frontend = self.wsgi_request("/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"Pet Clinic", frontend)
+
+        status, owner = self.wsgi_request(
+            "/api/clients",
+            "POST",
+            {"name": "Rina Putri", "phone": "08123456789"},
+        )
+        self.assertEqual(status, 201)
+        status, pet = self.wsgi_request(
+            "/api/patients",
+            "POST",
+            {"client_id": owner["id"], "name": "Milo", "species": "Cat"},
+        )
+        self.assertEqual(status, 201)
+        day = date.today().isoformat()
+        status, appointment = self.wsgi_request(
+            "/api/appointments",
+            "POST",
+            {"patient_id": pet["id"], "date": day, "time": "10:30"},
+        )
+        self.assertEqual(status, 201)
+        status, archived = self.wsgi_request(
+            "/api/appointments/%s" % appointment["id"],
+            "PATCH",
+            {"status": "completed"},
+        )
+        self.assertEqual(status, 200)
+        status, history = self.wsgi_request(
+            "/api/appointments/archive?date=" + day
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in history], [appointment["id"]])
 
     def test_daily_schedule_and_appointment_status(self):
         _, pet = self.register_owner_and_pet()
