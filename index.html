@@ -29,7 +29,6 @@
     .shell { max-width: 1160px; margin: auto; padding: 0 24px; }
     .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
     .topbar-inner { min-height: 76px; display: flex; align-items: center; gap: 30px; }
-    #logout { margin-left: auto; }
     .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
     .brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 13px; background: var(--accent-soft); color: var(--accent); font-size: 23px; }
     .brand-name { font-size: 18px; font-weight: 750; letter-spacing: -.5px; }
@@ -173,7 +172,6 @@
         <button class="nav-btn" data-view="patients">Pasien &amp; pemilik</button>
         <button class="nav-btn" data-view="register">Pendaftaran</button>
       </nav>
-      <button class="btn btn-quiet" id="logout" type="button">Keluar</button>
     </div>
   </header>
   <main class="shell">
@@ -341,7 +339,6 @@
         headers: { "Content-Type": "application/json", ...options.headers },
       });
       const data = await response.json();
-      if (response.status === 401) window.location.replace("/login");
       if (!response.ok) throw new Error(data.error || "Permintaan gagal.");
       return data;
     }
@@ -603,14 +600,6 @@
 
     document.querySelectorAll(".nav-btn").forEach((button) => {
       button.addEventListener("click", () => setView(button.dataset.view));
-    });
-    document.querySelector("#logout").addEventListener("click", async () => {
-      try {
-        await api("/api/logout", { method: "POST" });
-        window.location.replace("/login");
-      } catch (error) {
-        showToast(error.message);
-      }
     });
     document.querySelectorAll("[data-go]").forEach((button) => {
       button.addEventListener("click", () => setView(button.dataset.go));
