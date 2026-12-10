@@ -64,6 +64,7 @@ def initialize_database():
                 reason TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'scheduled'
                     CHECK (status IN ('scheduled', 'completed', 'cancelled')),
+                archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS visits (
@@ -82,19 +83,27 @@ def initialize_database():
             CREATE INDEX IF NOT EXISTS idx_visits_patient_date ON visits(patient_id, visit_date DESC);
             """
         )
+        appointment_columns = {
+            row["name"] for row in db.execute("PRAGMA table_info(appointments)")
+        }
+        if "archived" not in appointment_columns:
+            db.execute(
+                "ALTER TABLE appointments ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 "
+                "CHECK (archived IN (0, 1))"
+            )
 
 
 def required_text(data, field, label):
     value = data.get(field)
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{label} wajib diisi.")
+        raise ValueError(f"{label} is required.")
     return value.strip()
 
 
 def optional_text(data, field):
     value = data.get(field, "")
     if not isinstance(value, str):
-        raise ValueError(f"Nilai {field} tidak valid.")
+        raise ValueError(f"Invalid value for {field}.")
     return value.strip()
 
 
@@ -102,7 +111,7 @@ def valid_date(value, label):
     try:
         return date.fromisoformat(value).isoformat()
     except (TypeError, ValueError):
-        raise ValueError(f"{label} harus menggunakan tanggal yang valid.")
+        raise ValueError(f"{label} must be a valid date.")
 
 
 class AppHandler(BaseHTTPRequestHandler):
@@ -119,10 +128,10 @@ class AppHandler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 1_000_000:
-                raise ValueError("Isi permintaan tidak valid.")
+                raise ValueError("Invalid request body.")
             data = json.loads(self.rfile.read(length))
         except (json.JSONDecodeError, UnicodeDecodeError):
-            raise ValueError("Isi permintaan harus berupa JSON yang valid.")
+            raise ValueError("Request body must be valid JSON.")
         if not isinstance(data, dict):
             raise ValueError("Isi permintaan harus berupa objek JSON.")
         return data
@@ -162,7 +171,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 elif re.fullmatch(r"/api/patients/\d+/visits", parsed.path):
                     patient_id = int(parsed.path.split("/")[3])
                     if db.execute("SELECT 1 FROM patients WHERE id = ?", (patient_id,)).fetchone() is None:
-                        self.send_json(404, {"error": "Pasien tidak ditemukan."})
+                        self.send_json(404, {"error": "Patient not found."})
                         return
                     rows = db.execute(
                         """
@@ -176,23 +185,46 @@ class AppHandler(BaseHTTPRequestHandler):
                     self.send_json(200, [self.visit_payload(row) for row in rows])
                 elif parsed.path == "/api/appointments":
                     day = parse_qs(parsed.query).get("date", [""])[0]
-                    day = valid_date(day, "Tanggal")
+                    day = valid_date(day, "Date")
                     rows = db.execute(
                         """
                         SELECT a.id, a.patient_id, a.scheduled_at, a.reason, a.status,
-                               p.name AS patient_name, p.species, p.breed,
+                               a.archived, p.name AS patient_name, p.species, p.breed,
                                c.name AS client_name, c.phone AS client_phone
                         FROM appointments a
                         JOIN patients p ON p.id = a.patient_id
                         JOIN clients c ON c.id = p.client_id
-                        WHERE substr(a.scheduled_at, 1, 10) = ?
+                        WHERE substr(a.scheduled_at, 1, 10) = ? AND a.archived = 0
                         ORDER BY a.scheduled_at, a.id
                         """,
                         (day,),
                     ).fetchall()
                     self.send_json(200, [dict(row) for row in rows])
+                elif parsed.path == "/api/appointments/archive":
+                    parameters = parse_qs(parsed.query)
+                    query = parameters.get("q", [""])[0].strip()
+                    day = parameters.get("date", [""])[0].strip()
+                    if day:
+                        day = valid_date(day, "Date")
+                    rows = db.execute(
+                        """
+                        SELECT a.id, a.patient_id, a.scheduled_at, a.reason, a.status,
+                               a.archived, p.name AS patient_name, p.species, p.breed,
+                               c.name AS client_name, c.phone AS client_phone
+                        FROM appointments a
+                        JOIN patients p ON p.id = a.patient_id
+                        JOIN clients c ON c.id = p.client_id
+                        WHERE (a.archived = 1 OR a.status = 'completed')
+                          AND (? = '' OR substr(a.scheduled_at, 1, 10) = ?)
+                          AND (instr(lower(p.name), lower(?)) > 0
+                               OR instr(lower(c.name), lower(?)) > 0)
+                        ORDER BY a.scheduled_at DESC, a.id DESC
+                        """,
+                        (day, day, query, query),
+                    ).fetchall()
+                    self.send_json(200, [dict(row) for row in rows])
                 else:
-                    self.send_json(404, {"error": "Rute tidak ditemukan."})
+                    self.send_json(404, {"error": "Route not found."})
         except ValueError as exc:
             self.send_json(400, {"error": str(exc)})
         except sqlite3.Error:
@@ -224,15 +256,15 @@ class AppHandler(BaseHTTPRequestHandler):
                 elif self.path == "/api/appointments":
                     patient_id = data.get("patient_id")
                     if not isinstance(patient_id, int) or isinstance(patient_id, bool):
-                        raise ValueError("Pilih pasien yang valid.")
-                    day = valid_date(data.get("date"), "Tanggal")
-                    time = required_text(data, "time", "Waktu")
+                        raise ValueError("Choose a valid patient.")
+                    day = valid_date(data.get("date"), "Date")
+                    time = required_text(data, "time", "Time")
                     try:
                         datetime.strptime(time, "%H:%M")
                     except ValueError:
-                        raise ValueError("Waktu harus menggunakan format jam yang valid.")
+                        raise ValueError("Time must use a valid time format.")
                     if db.execute("SELECT 1 FROM patients WHERE id = ?", (patient_id,)).fetchone() is None:
-                        self.send_json(404, {"error": "Pasien tidak ditemukan."})
+                        self.send_json(404, {"error": "Patient not found."})
                         return
                     cursor = db.execute(
                         """
@@ -253,32 +285,49 @@ class AppHandler(BaseHTTPRequestHandler):
                     ).fetchone()
                     self.send_json(201, dict(row))
                 else:
-                    self.send_json(404, {"error": "Rute tidak ditemukan."})
+                    self.send_json(404, {"error": "Route not found."})
         except ValueError as exc:
             self.send_json(400, {"error": str(exc)})
         except sqlite3.IntegrityError:
-            self.send_json(400, {"error": "Data terkait tidak valid."})
+            self.send_json(400, {"error": "Related data is invalid."})
         except sqlite3.Error:
             self.send_json(500, {"error": "Data gagal disimpan ke database."})
 
     def do_PATCH(self):
         match = re.fullmatch(r"/api/appointments/(\d+)", urlparse(self.path).path)
         if not match:
-            self.send_json(404, {"error": "Rute tidak ditemukan."})
+            self.send_json(404, {"error": "Route not found."})
             return
         try:
-            status = required_text(self.read_json(), "status", "Status")
-            if status not in STATUSES:
-                raise ValueError("Status janji temu tidak valid.")
+            data = self.read_json()
+            if len(data) != 1:
+                raise ValueError("Provide either an appointment status or archive state.")
+            appointment_id = int(match.group(1))
             with database() as db:
-                cursor = db.execute(
-                    "UPDATE appointments SET status = ? WHERE id = ?",
-                    (status, int(match.group(1))),
-                )
+                if "status" in data:
+                    status = required_text(data, "status", "Status")
+                    if status not in STATUSES:
+                        raise ValueError("Invalid appointment status.")
+                    cursor = db.execute(
+                        "UPDATE appointments SET status = ? WHERE id = ?",
+                        (status, appointment_id),
+                    )
+                    response = {"id": appointment_id, "status": status}
+                elif "archived" in data:
+                    archived = data["archived"]
+                    if not isinstance(archived, bool):
+                        raise ValueError("Archive state must be true or false.")
+                    cursor = db.execute(
+                        "UPDATE appointments SET archived = ? WHERE id = ?",
+                        (int(archived), appointment_id),
+                    )
+                    response = {"id": appointment_id, "archived": archived}
+                else:
+                    raise ValueError("Provide an appointment status or archive state.")
                 if cursor.rowcount == 0:
-                    self.send_json(404, {"error": "Janji temu tidak ditemukan."})
+                    self.send_json(404, {"error": "Appointment not found."})
                     return
-                self.send_json(200, {"id": int(match.group(1)), "status": status})
+                self.send_json(200, response)
         except ValueError as exc:
             self.send_json(400, {"error": str(exc)})
         except sqlite3.Error:
@@ -288,8 +337,8 @@ class AppHandler(BaseHTTPRequestHandler):
         cursor = db.execute(
             "INSERT INTO clients (name, phone, email, address) VALUES (?, ?, ?, ?)",
             (
-                required_text(data, "name", "Nama pemilik"),
-                required_text(data, "phone", "Nomor telepon"),
+                required_text(data, "name", "Owner name"),
+                required_text(data, "phone", "Phone number"),
                 optional_text(data, "email"),
                 optional_text(data, "address"),
             ),
@@ -299,10 +348,13 @@ class AppHandler(BaseHTTPRequestHandler):
     def insert_patient(self, db, data):
         client_id = data.get("client_id")
         if not isinstance(client_id, int) or isinstance(client_id, bool):
-            raise ValueError("Pilih pemilik yang valid.")
+            raise ValueError("Choose a valid owner.")
         birth_date = optional_text(data, "birth_date")
         if birth_date:
-            birth_date = valid_date(birth_date, "Tanggal lahir")
+            birth_date = valid_date(birth_date, "Birth date")
+        species = required_text(data, "species", "Species")
+        if species not in {"Cat", "Dog", "Rabbit", "Bird"}:
+            raise ValueError("Species must be Cat, Dog, Rabbit, or Bird.")
         cursor = db.execute(
             """
             INSERT INTO patients (client_id, name, species, breed, sex, birth_date, notes)
@@ -310,8 +362,8 @@ class AppHandler(BaseHTTPRequestHandler):
             """,
             (
                 client_id,
-                required_text(data, "name", "Nama pasien"),
-                required_text(data, "species", "Jenis hewan"),
+                required_text(data, "name", "Patient name"),
+                species,
                 optional_text(data, "breed"),
                 optional_text(data, "sex"),
                 birth_date,
@@ -323,46 +375,45 @@ class AppHandler(BaseHTTPRequestHandler):
     def insert_visit(self, db, data):
         patient_id = data.get("patient_id")
         if not isinstance(patient_id, int) or isinstance(patient_id, bool):
-            raise ValueError("Pilih pasien yang valid.")
+            raise ValueError("Choose a valid patient.")
         if db.execute("SELECT 1 FROM patients WHERE id = ?", (patient_id,)).fetchone() is None:
-            raise ValueError("Pasien tidak ditemukan.")
+            raise ValueError("Patient not found.")
 
         appointment_id = data.get("appointment_id")
         if appointment_id is not None:
             if not isinstance(appointment_id, int) or isinstance(appointment_id, bool):
-                raise ValueError("Janji temu tidak valid.")
+                raise ValueError("Invalid appointment.")
             appointment = db.execute(
                 "SELECT patient_id FROM appointments WHERE id = ?", (appointment_id,)
             ).fetchone()
             if appointment is None or appointment["patient_id"] != patient_id:
-                raise ValueError("Janji temu tidak terkait dengan pasien ini.")
-
-        visit_date = valid_date(data.get("date"), "Tanggal kunjungan")
+                raise ValueError("Appointment is not associated with this patient.")
+        visit_date = valid_date(data.get("date"), "Visit date")
         anamnesis = optional_text(data, "anamnesis")
         diagnoses = data.get("diagnoses", [])
         if not isinstance(diagnoses, list) or any(not isinstance(item, str) for item in diagnoses):
-            raise ValueError("Diagnosa harus berupa daftar teks.")
+            raise ValueError("Diagnosis must be a list of text.")
         diagnoses = list(dict.fromkeys(item.strip() for item in diagnoses if item.strip()))
         if not anamnesis and not diagnoses:
             raise ValueError("Isi anamnesa atau tambahkan diagnosa terlebih dahulu.")
 
         exam = data.get("exam", {})
         if not isinstance(exam, dict):
-            raise ValueError("Pemeriksaan detail tidak valid.")
+            raise ValueError("Detailed exam is invalid.")
         vitals = exam.get("vitals", {})
         systems = exam.get("systems", [])
         if not isinstance(vitals, dict) or not isinstance(systems, list):
-            raise ValueError("Data pemeriksaan detail tidak valid.")
+            raise ValueError("Detailed exam data is invalid.")
         allowed_vitals = {"weight", "temperature", "heart_rate", "respiratory_rate", "crt", "mucous_membranes"}
         if any(key not in allowed_vitals or not isinstance(value, str) for key, value in vitals.items()):
-            raise ValueError("Nilai tanda vital tidak valid.")
+            raise ValueError("Vital sign value is invalid.")
         if len(systems) > 12 or any(
             not isinstance(item, dict)
             or not isinstance(item.get("normal", False), bool)
             or not isinstance(item.get("findings", ""), str)
             for item in systems
         ):
-            raise ValueError("Temuan pemeriksaan sistem tubuh tidak valid.")
+            raise ValueError("Body system findings are invalid.")
         normalized_exam = {
             "vitals": {key: value.strip() for key, value in vitals.items()},
             "systems": [
@@ -400,7 +451,7 @@ class AppHandler(BaseHTTPRequestHandler):
         try:
             body = (ROOT / "index.html").read_bytes()
         except OSError:
-            self.send_error(500, "Frontend index.html tidak ditemukan.")
+            self.send_error(500, "Frontend index.html was not found.")
             return
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")

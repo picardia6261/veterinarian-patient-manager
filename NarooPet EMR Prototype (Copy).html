@@ -1,97 +1,936 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>NarooPet EMR Prototype (Copy)</title>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NarooPet EMR Prototype</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
 <style>
-/* Layout: top bar with always-visible search; patient page = identity strip, history column, new-visit column. */
 :root{
-  --bg:#f3f5f6; --surface:#ffffff; --ink:#15262b; --muted:#5d7077; --line:#d5dde0;
-  --accent:#0f6b6b; --accent-ink:#ffffff; --accent-soft:#dff0ef;
-  --warn:#9a5b00; --warn-soft:#fbefd5; --ok:#1d7a3e; --ok-soft:#e0f3e6;
-  --display:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+
+  --bg:#f3f4f7;
+  --surface:#ffffff;
+  --surface-subtle:#f7f8fa;
+  --ink:#141518;
+  --ink-secondary:#4b5563;
+  --muted:#8e95a2;
+  --line:#e6e8ee;
+  --line-strong:#d4d8e2;
+
+  --dark-pill:#18181b;
+  --dark-pill-ink:#ffffff;
+
+  --accent:#4f6ef7;
+  --accent-hover:#3d5ce4;
+  --accent-soft:#eef2ff;
+  --accent-border:#d6e0ff;
+
+  --lime:#a3e635;
+  --lime-soft:#f2fce2;
+  --lime-ink:#365314;
+  --lime-border:#d9f99d;
+
+  --warn:#b45309;
+  --warn-soft:#fef3c7;
+
+  --radius-card:22px;
+  --radius-sub:16px;
+  --radius-input:12px;
+  --radius-pill:999px;
+
+  --shadow-card:0 2px 12px rgba(17,24,39,.03), 0 1px 2px rgba(17,24,39,.02);
+  --shadow-float:0 12px 32px rgba(17,24,39,.08);
+
+  --display:'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#101a1d; --surface:#172428; --ink:#e6eff1; --muted:#9ab0b6; --line:#2b3d42;
-  --accent:#4fc1bd; --accent-ink:#06201f; --accent-soft:#173836;
-  --warn:#f0b955; --warn-soft:#3a2f14; --ok:#6fd08c; --ok-soft:#173523; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#101a1d; --surface:#172428; --ink:#e6eff1; --muted:#9ab0b6; --line:#2b3d42;
-  --accent:#4fc1bd; --accent-ink:#06201f; --accent-soft:#173836;
-  --warn:#f0b955; --warn-soft:#3a2f14; --ok:#6fd08c; --ok-soft:#173523; color-scheme:dark}
+
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111317;
+    --surface:#191c22;
+    --surface-subtle:#21252d;
+    --ink:#f3f4f6;
+    --ink-secondary:#cbd5e1;
+    --muted:#8b93a1;
+    --line:#2a2f3a;
+    --line-strong:#383f4d;
+    --dark-pill:#f3f4f6;
+    --dark-pill-ink:#111317;
+    --accent:#6b87ff;
+    --accent-hover:#829aff;
+    --accent-soft:#1e2642;
+    --accent-border:#2e3b66;
+    --lime:#a3e635;
+    --lime-soft:#1d2b14;
+    --lime-ink:#bef264;
+    --lime-border:#365314;
+    --shadow-card:0 2px 12px rgba(0,0,0,.22);
+    color-scheme:dark;
+  }
+}
+
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;
+  padding:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--body);
+  font-size:14.5px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
 button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
-header.bar{background:var(--surface);border-bottom:1px solid var(--line)}
-header.bar .wrap{display:flex;gap:16px;align-items:center;padding-block:10px;flex-wrap:wrap}
-.brand{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:-.01em;cursor:pointer;user-select:none}
-.brand small{font-family:var(--body);font-weight:500;font-size:12px;color:var(--muted);margin-left:8px}
-.search{flex:1;min-width:220px;max-width:520px}
-.search input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
-main{padding-block:20px 80px}
-h2{font-family:var(--display);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
-.home{max-width:620px;margin:6vh auto 0}
-.home h1{font-family:var(--display);font-size:30px;margin:0 0 16px;letter-spacing:-.02em}
-.home p{color:var(--muted);margin:0 0 18px}
-.home .big input{width:100%;padding:14px 16px;font-size:17px;border:2px solid var(--accent);border-radius:8px;background:var(--surface)}
-.list{margin-top:18px;display:flex;flex-direction:column;gap:8px}
-.row{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer;text-align:left;width:100%}
-.row:hover{border-color:var(--accent)}
-.row b{font-weight:600}.row span{color:var(--muted);font-size:13px}
-.empty{color:var(--muted);padding:10px 2px}
-.ident{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px;display:flex;gap:10px 28px;flex-wrap:wrap;align-items:baseline}
-.ident .pet{font-family:var(--display);font-size:22px;font-weight:700}
-.ident .bsas{color:var(--ink)}
-.ident .own{color:var(--muted);font-size:14px}
-.ident .tag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 8px}
-.paper{margin-top:10px;font-size:13px;background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:8px 12px}
-.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;margin-top:20px;align-items:start}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
-.hist{display:flex;flex-direction:column;gap:12px;max-height:68vh;overflow:auto}
-.v{border-bottom:1px solid var(--line);padding-bottom:12px}.v:last-child{border:0;padding:0}
-.v .d{font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px}
-.v .d em{font-style:normal;color:var(--accent);font-weight:500}
-.v dl{margin:6px 0 0;display:grid;grid-template-columns:72px minmax(0,1fr);gap:2px 8px;font-size:14px}
-.v dt{color:var(--muted)}.v dd{margin:0;overflow-wrap:anywhere}
-label.f{display:block;font-weight:600;font-size:13px;margin:0 0 5px}
-.f-row{margin-bottom:14px}
-textarea,.in{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);resize:vertical}
-textarea.an{min-height:150px;max-height:320px}
+
+.wrap{
+  max-width:1240px;
+  margin:0 auto;
+  padding-inline:max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-right,0px));
+}
+
+/* Top Navigation Bar (Nexora Bento Header) */
+header.bar{
+  padding-top:16px;
+  padding-bottom:6px;
+}
+header.bar .wrap{
+  display:flex;
+  gap:16px;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+}
+.brand{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  font-family:var(--display);
+  font-weight:700;
+  font-size:19px;
+  letter-spacing:-.02em;
+  cursor:pointer;
+  user-select:none;
+  color:var(--ink);
+}
+.brand-mark{
+  width:32px;
+  height:32px;
+  border-radius:10px;
+  background:linear-gradient(135deg,#4f6ef7 0%,#7b95ff 100%);
+  display:grid;
+  place-items:center;
+  color:#fff;
+  box-shadow:0 4px 10px rgba(79,110,247,.25);
+  flex-shrink:0;
+}
+.brand small{
+  font-family:var(--body);
+  font-weight:500;
+  font-size:11.5px;
+  color:var(--muted);
+  background:var(--surface);
+  border:1px solid var(--line);
+  padding:2px 9px;
+  border-radius:var(--radius-pill);
+}
+
+/* Center Pill Switcher */
+.nav-pills{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-pill);
+  padding:4px;
+  box-shadow:var(--shadow-card);
+}
+.nav-pill{
+  border:0;
+  background:transparent;
+  color:var(--ink-secondary);
+  font-size:13.5px;
+  font-weight:500;
+  padding:7px 16px;
+  border-radius:var(--radius-pill);
+  cursor:pointer;
+  transition:all .16s ease;
+}
+.nav-pill:hover{color:var(--ink)}
+.nav-pill.active{
+  background:var(--dark-pill);
+  color:var(--dark-pill-ink);
+  font-weight:600;
+}
+
+/* Top Search Pill */
+.search{
+  position:relative;
+  flex:1;
+  min-width:230px;
+  max-width:340px;
+}
+.search svg{
+  position:absolute;
+  left:14px;
+  top:50%;
+  transform:translateY(-50%);
+  width:16px;
+  height:16px;
+  color:var(--muted);
+  pointer-events:none;
+}
+.search input{
+  width:100%;
+  padding:9px 16px 9px 38px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-pill);
+  background:var(--surface);
+  font-size:13.5px;
+  box-shadow:var(--shadow-card);
+  transition:border-color .15s, box-shadow .15s;
+}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+
+main{padding-block:18px 88px}
+
+/* Two-tone Page Greeting / Title */
+.page-head{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+.page-title{
+  font-family:var(--display);
+  font-size:30px;
+  font-weight:600;
+  letter-spacing:-.025em;
+  margin:0;
+  line-height:1.2;
+  color:var(--ink);
+}
+.page-title span{
+  color:var(--muted);
+  font-weight:500;
+}
+
+/* Home View Bento Layout */
+.home{
+  max-width:860px;
+  margin:10px auto 0;
+}
+.bento-card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  padding:22px;
+  box-shadow:var(--shadow-card);
+}
+.card-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:16px;
+}
+.card-title{
+  font-family:var(--display);
+  font-size:16.5px;
+  font-weight:600;
+  color:var(--ink);
+  margin:0;
+  letter-spacing:-.01em;
+}
+.card-sub{
+  font-size:12.5px;
+  color:var(--muted);
+  margin:2px 0 0;
+}
+.circle-badge{
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  border:1px solid var(--line);
+  background:var(--surface);
+  display:grid;
+  place-items:center;
+  color:var(--ink-secondary);
+  flex-shrink:0;
+}
+.pill-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:12px;
+  font-weight:500;
+  color:var(--ink-secondary);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-pill);
+  padding:4px 11px;
+  white-space:nowrap;
+}
+.pill-badge.lime{
+  background:var(--lime-soft);
+  border-color:var(--lime-border);
+  color:var(--lime-ink);
+}
+.pill-badge.accent{
+  background:var(--accent-soft);
+  border-color:var(--accent-border);
+  color:var(--accent);
+}
+
+/* Big Home Search Input */
+.big{
+  position:relative;
+  margin-bottom:14px;
+}
+.big svg{
+  position:absolute;
+  left:18px;
+  top:50%;
+  transform:translateY(-50%);
+  width:19px;
+  height:19px;
+  color:var(--accent);
+  pointer-events:none;
+}
+.home .big input{
+  width:100%;
+  padding:14px 18px 14px 46px;
+  font-size:15.5px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-sub);
+  background:var(--surface-subtle);
+  transition:all .15s ease;
+}
+.home .big input:focus{
+  outline:none;
+  background:var(--surface);
+  border-color:var(--accent);
+  box-shadow:0 0 0 4px var(--accent-soft);
+}
+
+/* Decorative Striped Progress Accent (Signature Visual Motif) */
+.stripe-bar{
+  height:8px;
+  border-radius:var(--radius-pill);
+  background:repeating-linear-gradient(
+    -45deg,
+    var(--line),
+    var(--line) 3px,
+    transparent 3px,
+    transparent 7px
+  );
+  overflow:hidden;
+  margin-bottom:16px;
+}
+.stripe-bar > i{
+  display:block;
+  height:100%;
+  background:var(--lime);
+  border-radius:var(--radius-pill);
+  transition:width .25s ease;
+}
+
+/* Patient Directory List */
+.list{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.row{
+  display:flex;
+  gap:14px;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 16px;
+  background:var(--surface-subtle);
+  border:1px solid transparent;
+  border-radius:var(--radius-sub);
+  cursor:pointer;
+  text-align:left;
+  width:100%;
+  transition:all .16s ease;
+}
+.row:hover{
+  background:var(--surface);
+  border-color:var(--accent-border);
+  box-shadow:0 4px 14px rgba(79,110,247,.07);
+  transform:translateY(-1px);
+}
+.row-main{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  min-width:0;
+}
+.avatar{
+  width:42px;
+  height:42px;
+  border-radius:14px;
+  background:var(--accent-soft);
+  color:var(--accent);
+  font-family:var(--display);
+  font-weight:700;
+  font-size:15px;
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+}
+.row:nth-child(even) .avatar{
+  background:var(--lime-soft);
+  color:var(--lime-ink);
+}
+.row-info{min-width:0}
+.row-info b{
+  display:block;
+  font-family:var(--display);
+  font-weight:600;
+  font-size:15.5px;
+  color:var(--ink);
+}
+.row-info span{
+  display:block;
+  color:var(--muted);
+  font-size:13px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.row-meta{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+}
+.row-owner{
+  text-align:right;
+  font-size:12.5px;
+  color:var(--muted);
+}
+.row-owner strong{
+  display:block;
+  font-weight:500;
+  color:var(--ink-secondary);
+}
+.row-arrow{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  background:var(--surface);
+  border:1px solid var(--line);
+  display:grid;
+  place-items:center;
+  color:var(--ink-secondary);
+  font-size:13px;
+}
+.row:hover .row-arrow{
+  background:var(--dark-pill);
+  color:var(--dark-pill-ink);
+  border-color:var(--dark-pill);
+}
+.empty{
+  color:var(--muted);
+  padding:22px 12px;
+  text-align:center;
+  font-size:13.5px;
+  background:var(--surface-subtle);
+  border-radius:var(--radius-sub);
+}
+
+/* Patient Detail View */
+.ident{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  padding:18px 22px;
+  display:flex;
+  gap:16px 24px;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  box-shadow:var(--shadow-card);
+}
+.ident-left{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  flex-wrap:wrap;
+}
+.ident-avatar{
+  width:50px;
+  height:50px;
+  border-radius:16px;
+  background:linear-gradient(135deg,var(--accent-soft) 0%,var(--lime-soft) 100%);
+  border:1px solid var(--line);
+  color:var(--accent);
+  font-family:var(--display);
+  font-weight:700;
+  font-size:19px;
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+}
+.ident .pet{
+  font-family:var(--display);
+  font-size:21px;
+  font-weight:700;
+  letter-spacing:-.015em;
+  display:block;
+}
+.ident .bsas{
+  color:var(--muted);
+  font-size:13.5px;
+  display:block;
+  margin-top:2px;
+}
+.ident-right{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.ident .own{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:13px;
+  color:var(--ink-secondary);
+  background:var(--surface-subtle);
+  border:1px solid var(--line);
+  border-radius:var(--radius-pill);
+  padding:6px 13px;
+}
+
+/* Two-Column Bento Grid */
+.cols{
+  display:grid;
+  grid-template-columns:minmax(0,5fr) minmax(0,6.5fr);
+  gap:20px;
+  margin-top:20px;
+  align-items:start;
+}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  padding:22px;
+  box-shadow:var(--shadow-card);
+}
+
+/* Visit History Timeline Cards (Inspired by Today's Schedule) */
+.hist{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  max-height:68vh;
+  overflow:auto;
+  padding-right:2px;
+}
+.v{
+  background:var(--surface-subtle);
+  border:1px solid var(--line);
+  border-radius:var(--radius-sub);
+  padding:14px 16px;
+  transition:border-color .15s;
+}
+.v:hover{border-color:var(--line-strong)}
+.v .d{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:13px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding-bottom:10px;
+  margin-bottom:10px;
+  border-bottom:1px solid var(--line);
+}
+.v .d span{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  color:var(--ink);
+}
+.v .d span::before{
+  content:'';
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--accent);
+}
+.v .d em{
+  font-style:normal;
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--lime-ink);
+  background:var(--lime-soft);
+  border:1px solid var(--lime-border);
+  padding:2px 9px;
+  border-radius:var(--radius-pill);
+}
+.v dl{
+  margin:0;
+  display:grid;
+  grid-template-columns:76px minmax(0,1fr);
+  gap:6px 10px;
+  font-size:13.5px;
+}
+.v dt{
+  color:var(--muted);
+  font-size:12.5px;
+  font-weight:500;
+}
+.v dd{
+  margin:0;
+  color:var(--ink);
+  overflow-wrap:anywhere;
+}
+
+/* Form Elements */
+label.f{
+  display:block;
+  font-weight:600;
+  font-size:13px;
+  color:var(--ink-secondary);
+  margin:0 0 6px;
+}
+.f-row{margin-bottom:16px}
+textarea,.in{
+  width:100%;
+  padding:10px 13px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-input);
+  background:var(--surface-subtle);
+  resize:vertical;
+  font-size:14px;
+  transition:all .15s ease;
+}
+textarea:focus,.in:focus{
+  outline:none;
+  background:var(--surface);
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+textarea.an{min-height:132px;max-height:320px}
 textarea.te{min-height:84px}
-.dxbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chip{display:inline-flex;gap:6px;align-items:center;padding:3px 6px 3px 10px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:13px;font-weight:500}
-.chip button{border:0;background:none;cursor:pointer;color:inherit;font-size:15px;line-height:1;padding:0 4px}
-.sug{margin-top:10px;border:1px dashed var(--accent);border-radius:6px;padding:10px 12px;background:var(--accent-soft)}
-.sug h3{margin:0 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
-.sug .it{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:4px 0}
-.sug .it span{font-size:14px}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:500}
-.btn:hover{border-color:var(--accent)}
-.btn.p{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.btn.s{padding:3px 9px;font-size:13px}
-.actions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+
+/* Diagnosis Chips */
+.dxbox{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:9px;
+}
+.chip{
+  display:inline-flex;
+  gap:6px;
+  align-items:center;
+  padding:4px 8px 4px 12px;
+  border-radius:var(--radius-pill);
+  background:var(--lime-soft);
+  border:1px solid var(--lime-border);
+  color:var(--lime-ink);
+  font-size:13px;
+  font-weight:600;
+}
+.chip button{
+  border:0;
+  background:rgba(0,0,0,.06);
+  border-radius:50%;
+  width:18px;
+  height:18px;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  color:inherit;
+  font-size:13px;
+  line-height:1;
+  padding:0;
+}
+.chip button:hover{background:rgba(0,0,0,.14)}
+
+/* AI / Operator Suggestion Box */
+.sug{
+  margin-top:10px;
+  border:1px solid var(--accent-border);
+  border-radius:var(--radius-sub);
+  padding:12px 14px;
+  background:var(--accent-soft);
+}
+.sug .it{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:space-between;
+  padding:5px 0;
+}
+.sug .it + .it{
+  border-top:1px solid var(--accent-border);
+  margin-top:4px;
+  padding-top:8px;
+}
+.sug .it span:first-child{
+  font-size:13.5px;
+  font-weight:500;
+  color:var(--ink);
+}
+
+/* Buttons */
+.btn{
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--ink);
+  border-radius:var(--radius-pill);
+  padding:9px 18px;
+  cursor:pointer;
+  font-weight:600;
+  font-size:13.5px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  transition:all .15s ease;
+}
+.btn:hover{
+  border-color:var(--line-strong);
+  background:var(--surface-subtle);
+}
+.btn.p{
+  background:var(--dark-pill);
+  color:var(--dark-pill-ink);
+  border-color:var(--dark-pill);
+  box-shadow:0 4px 12px rgba(24,24,27,.14);
+}
+.btn.p:hover{
+  opacity:.92;
+  transform:translateY(-1px);
+}
+.btn.s{
+  padding:4px 12px;
+  font-size:12.5px;
+  background:var(--surface);
+  color:var(--accent);
+  border-color:var(--accent-border);
+}
+.btn.s:hover{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+.actions{
+  display:flex;
+  gap:10px;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  margin-top:8px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+}
+
+.dots{
+  font-size:13px;
+  font-weight:500;
+  color:var(--accent);
+}
 .dots::after{content:'';animation:d 1s steps(4) infinite}
 @keyframes d{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:14px;z-index:40}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:24px 12px}
-.modal{background:var(--surface);border-radius:8px;max-width:760px;width:100%;padding:18px}
-.vit{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:14px}
-.sys{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
-.sy{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
-.sy label{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}
-.op{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:330px;max-width:calc(100vw - 24px);max-height:80vh;overflow:auto;background:#1b1b1f;color:#eee;border-radius:8px;padding:12px;z-index:50;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
-.op h4{margin:10px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9fe;}
-.op button{background:#2d2d33;color:#eee;border:1px solid #444;border-radius:5px;padding:4px 8px;cursor:pointer;margin:0 4px 4px 0;font-size:12px}
-.op input[type=text]{width:100%;padding:5px 8px;background:#2d2d33;color:#eee;border:1px solid #444;border-radius:5px}
-.op pre{white-space:pre-wrap;background:#111;border-radius:5px;padding:6px;max-height:140px;overflow:auto;margin:4px 0;font-size:11px}
-</style>
 
-<header class="bar"><div class="wrap">
-  <div class="brand" id="brand" title="Beranda">NarooPet<small>Ambulatoir</small></div>
-  <div class="search"><input id="q" type="search" autocomplete="off" placeholder="Cari nomor HP atau nama hewan"></div>
-</div></header>
+/* Toast Notification */
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(24px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);
+  background:var(--dark-pill);
+  color:var(--dark-pill-ink);
+  padding:10px 18px;
+  border-radius:var(--radius-pill);
+  font-size:13.5px;
+  font-weight:500;
+  box-shadow:var(--shadow-float);
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  z-index:40;
+}
+.toast::before{
+  content:'';
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--lime);
+}
+
+/* Detailed Examination Modal */
+.ov{
+  position:fixed;
+  inset:0;
+  background:rgba(17,24,39,.42);
+  backdrop-filter:blur(4px);
+  z-index:30;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  overflow:auto;
+  padding:28px 14px;
+}
+.modal{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  max-width:800px;
+  width:100%;
+  padding:24px;
+  box-shadow:var(--shadow-float);
+}
+.vit{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(112px,1fr));
+  gap:10px;
+  margin-bottom:16px;
+}
+.vit-item{
+  background:var(--surface-subtle);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:10px 12px;
+}
+.vit-item label.f{
+  font-size:11.5px;
+  color:var(--muted);
+  margin-bottom:4px;
+}
+.vit-item .in{
+  background:var(--surface);
+  padding:7px 9px;
+  border-radius:9px;
+}
+.sys{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+  gap:10px;
+}
+.sy{
+  background:var(--surface-subtle);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:10px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  transition:all .15s ease;
+}
+.sy:has(input[type=checkbox]:checked){
+  background:var(--lime-soft);
+  border-color:var(--lime-border);
+}
+.sy label{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  font-weight:600;
+  font-size:13.5px;
+  cursor:pointer;
+}
+.sy input[type=checkbox]{
+  accent-color:var(--accent);
+  width:16px;
+  height:16px;
+}
+.sy .in{
+  background:var(--surface);
+  padding:7px 10px;
+  font-size:13px;
+}
+
+/* Wizard of Oz Operator Panel (Preserved) */
+.op{
+  position:fixed;
+  right:max(14px,env(safe-area-inset-right,0px));
+  bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  width:340px;
+  max-width:calc(100vw - 28px);
+  max-height:82vh;
+  overflow:auto;
+  background:#18181b;
+  color:#f4f4f5;
+  border:1px solid #2e2e34;
+  border-radius:18px;
+  padding:14px 16px;
+  z-index:50;
+  font-size:13px;
+  box-shadow:0 16px 40px rgba(0,0,0,.45);
+}
+.op h4{margin:12px 0 6px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#a3e635}
+.op button{background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;border-radius:999px;padding:4px 10px;cursor:pointer;margin:0 4px 5px 0;font-size:12px}
+.op button:hover{border-color:#71717a}
+.op input[type=text]{width:100%;padding:6px 10px;background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;border-radius:10px}
+.op pre{white-space:pre-wrap;background:#09090b;border:1px solid #27272a;border-radius:10px;padding:8px;max-height:140px;overflow:auto;margin:4px 0;font-size:11px}
+
+@media(max-width:680px){
+  .nav-pills{order:3;width:100%;justify-content:center}
+  .search{max-width:none}
+  .row{flex-direction:column;align-items:flex-start}
+  .row-meta{width:100%;justify-content:space-between}
+  .row-owner{text-align:left}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="brand" id="brand" title="Home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </span>
+      <span>NarooPet</span>
+      <small>Ambulatoir</small>
+    </div>
+
+    <nav class="nav-pills" aria-label="Navigasi utama">
+      <button type="button" class="nav-pill active" id="nav-home">Home</button>
+      <button type="button" class="nav-pill" id="nav-pet">Patients</button>
+    </nav>
+
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+      <input id="q" type="search" autocomplete="off" placeholder="Search phone number or pet name">
+    </div>
+  </div>
+</header>
+
 <main class="wrap" id="main"></main>
 
 <div class="op" id="op" hidden>
@@ -111,18 +950,18 @@ textarea.te{min-height:84px}
 <script>
 const T0=Date.now();
 const PETS=[
- {id:1,name:'Mochi',species:'Kucing',breed:'Domestik',sex:'Betina',age:'2 th',detail:'belang oranye-putih',owner:'Ibu Ratna',phone:'0812-0000-1101',address:'Kalasan, Sleman',visits:[
-  {date:'2026-08-14',anamnesa:'Vaksin tahunan. Nafsu makan baik, aktif.',dx:['Sehat'],terapi:'Vaksin F4.'},
-  {date:'2026-03-02',anamnesa:'Muntah 2x sejak semalam, nafsu makan turun.',dx:['Gastritis'],terapi:'Injeksi antiemetik. Obat lambung sirup 2x sehari, 3 hari.'}]},
- {id:2,name:'Koko',species:'Kucing',breed:'Persia',sex:'Jantan',age:'4 th',detail:'abu-abu',owner:'Ibu Ratna',phone:'0812-0000-1101',address:'Kalasan, Sleman',visits:[
-  {date:'2026-10-05',anamnesa:'Sering menggeleng kepala dan menggaruk telinga kanan, 3 hari.',dx:['Otitis eksterna'],terapi:'Bersihkan telinga. Tetes telinga 2x sehari, 7 hari.'}]},
- {id:3,name:'Rocky',species:'Anjing',breed:'Golden Retriever',sex:'Jantan',age:'3 th',detail:'krem',owner:'Pak Agus',phone:'0812-0000-2202',address:'Maguwoharjo, Sleman',visits:[
-  {date:'2026-09-21',anamnesa:'Gatal dan rontok di punggung, 1 minggu. Makan normal.',dx:['Dermatitis alergi'],terapi:'Sampo antijamur. Antihistamin 5 hari.'}]},
- {id:4,name:'Luna',species:'Kucing',breed:'Anggora',sex:'Betina',age:'1 th',detail:'putih, mata biru',owner:'Mbak Dewi',phone:'0812-0000-3303',address:'Prambanan, Klaten',visits:[]}
+ {id:1,name:'Mochi',species:'Cat',breed:'Domestic',sex:'Female',age:'2 yr',detail:'orange-and-white striped',owner:'Ratna',phone:'0812-0000-1101',address:'Kalasan, Sleman',visits:[
+  {date:'2026-08-14',anamnesa:'Annual vaccination. Appetite good and active.',dx:['Healthy'],terapi:'F4 vaccination.'},
+  {date:'2026-03-02',anamnesa:'Vomited twice since last night and appetite decreased.',dx:['Gastritis'],terapi:'Antiemetic injection. Stomach syrup twice daily for 3 days.'}]},
+ {id:2,name:'Koko',species:'Cat',breed:'Persian',sex:'Male',age:'4 yr',detail:'gray',owner:'Ratna',phone:'0812-0000-1101',address:'Kalasan, Sleman',visits:[
+  {date:'2026-10-05',anamnesa:'Frequent head shaking and scratching the right ear for 3 days.',dx:['Otitis externa'],terapi:'Clean the ear. Ear drops twice daily for 7 days.'}]},
+ {id:3,name:'Rocky',species:'Dog',breed:'Golden Retriever',sex:'Male',age:'3 yr',detail:'cream',owner:'Agus',phone:'0812-0000-2202',address:'Maguwoharjo, Sleman',visits:[
+  {date:'2026-09-21',anamnesa:'Itching and hair loss on the back for 1 week. Appetite normal.',dx:['Allergic dermatitis'],terapi:'Antifungal shampoo. Antihistamine for 5 days.'}]},
+ {id:4,name:'Luna',species:'Cat',breed:'Angora',sex:'Female',age:'1 yr',detail:'white, blue eyes',owner:'Dewi',phone:'0812-0000-3303',address:'Prambanan, Klaten',visits:[]}
 ];
 const PRESETS=['Dermatitis alergi','Scabies','Flea allergy dermatitis','Otitis eksterna','Gastritis','Gastroenteritis','Feline URI','Cacingan'];
-const EXAM_SYS=['Mata','Telinga','Hidung & tenggorokan','Mulut, gigi & gusi','Kulit & bulu','Muskuloskeletal','Paru','Jantung','Sistem pencernaan','Abdomen','Urogenital','Neurologis'];
-const TASKS=['1. Cari pasien dari nomor HP','2. Buka riwayat kunjungan terakhir Koko','3. Catat kunjungan baru untuk Mochi','4. Terima satu saran diagnosa','5. Isi pemeriksaan detail untuk Rocky'];
+const EXAM_SYS=['Eyes','Ears','Nose & throat','Mouth, teeth & gums','Skin & coat','Musculoskeletal','Lungs','Heart','Digestive system','Abdomen','Urogenital','Neurological'];
+const TASKS=['1. Find a patient by phone number','2. Open Koko\'s latest visit history','3. Record a new visit for Mochi','4. Accept one diagnosis suggestion','5. Complete the detailed exam for Rocky'];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const today=()=>new Date().toISOString().slice(0,10);
@@ -132,45 +971,150 @@ let pet=null, draft=null, sugg=[], loading=false, timer=null, taskT={}, logs=[],
 function log(e){const t=((Date.now()-T0)/1000).toFixed(1);logs.push(`${t}s  ${e}`);const l=$('#log');if(l){l.textContent=logs.join('\n');l.scrollTop=l.scrollHeight}}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 
+function updateNav(mode){
+  $('#nav-home')?.classList.toggle('active',mode==='home');
+  $('#nav-pet')?.classList.toggle('active',mode==='pet');
+}
+
 function match(q){q=q.trim().toLowerCase();if(!q)return PETS;const dq=q.replace(/\D/g,'');
   return PETS.filter(p=>p.name.toLowerCase().includes(q)||p.owner.toLowerCase().includes(q)||(dq.length>=3&&p.phone.replace(/\D/g,'').includes(dq)))}
 
 function renderHome(){
   pet=null;
-  $('#main').innerHTML=`<div class="home"><h1>Cari pasien</h1>
-  <div class="big"><input id="q2" type="search" autocomplete="off" placeholder="Cari nomor HP atau nama hewan"></div><div class="list" id="res"></div></div>`;
+  updateNav('home');
+  $('#main').innerHTML=`
+  <div class="home">
+    <div class="page-head">
+      <h1 class="page-title">Find <span>patient</span></h1>
+      <span class="pill-badge" id="res-count">${PETS.length} Registered patients</span>
+    </div>
+    <div class="bento-card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Patient Directory</h2>
+          <p class="card-sub">Enter the owner's phone number or pet name to open the medical record</p>
+        </div>
+        <div class="circle-badge" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+      </div>
+      <div class="big">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input id="q2" type="search" autocomplete="off" placeholder="Search phone number or pet name">
+      </div>
+      <div class="stripe-bar" aria-hidden="true"><i id="match-bar" style="width:100%"></i></div>
+      <div class="list" id="res"></div>
+    </div>
+  </div>`;
   const q2=$('#q2');q2.value=$('#q').value;q2.focus();
   q2.oninput=()=>{$('#q').value=q2.value;showRes(q2.value)};showRes(q2.value);
 }
+
 function showRes(q){
   const r=match(q), box=$('#res'); if(!box)return;
-  box.innerHTML=r.length?r.map(p=>`<button class="row" data-id="${p.id}"><div><b>${esc(p.name)}</b> <span>${esc(p.breed)}, ${p.sex.toLowerCase()}, ${esc(p.age)}, ${esc(p.detail)}</span></div><span>${esc(p.owner)} · ${esc(p.phone)}</span></button>`).join(''):'<div class="empty">Tidak ada hasil. Periksa nomor atau ejaan nama.</div>';
+  const cnt=$('#res-count'); if(cnt) cnt.textContent=`${r.length} dari ${PETS.length} pasien`;
+  const bar=$('#match-bar'); if(bar) bar.style.width=`${Math.round((r.length/PETS.length)*100)}%`;
+  box.innerHTML=r.length?r.map(p=>`
+    <button class="row" data-id="${p.id}">
+      <div class="row-main">
+        <div class="avatar">${esc(p.name.slice(0,2).toUpperCase())}</div>
+        <div class="row-info">
+          <b>${esc(p.name)}</b>
+          <span>${esc(p.species)} · ${esc(p.breed)}, ${p.sex.toLowerCase()}, ${esc(p.age)}, ${esc(p.detail)}</span>
+        </div>
+      </div>
+      <div class="row-meta">
+        <div class="row-owner">
+          <strong>${esc(p.owner)}</strong>
+          <span>${esc(p.phone)}</span>
+        </div>
+        <span class="row-arrow" aria-hidden="true">↗</span>
+      </div>
+    </button>`).join(''):'<div class="empty">Tidak ada hasil. Periksa nomor atau ejaan nama.</div>';
   box.querySelectorAll('.row').forEach(b=>b.onclick=()=>openPet(+b.dataset.id));
 }
+
 $('#q').oninput=e=>{ if(!$('#res')){ if(e.target.value.trim()){renderHome();} } else {const q2=$('#q2');q2.value=e.target.value;showRes(e.target.value)} };
 $('#q').onfocus=()=>log('fokus kolom cari');
 $('#brand').onclick=()=>{$('#q').value='';renderHome()};
+$('#nav-home').onclick=()=>{$('#q').value='';renderHome()};
+$('#nav-pet').onclick=()=>{if(pet){openPet(pet.id)}else{$('#q').focus()}};
 
 function histHTML(){
-  if(!pet.visits.length)return '<div class="empty">Belum ada kunjungan.</div>';
-  return pet.visits.map(v=>`<div class="v"><div class="d"><span>${fmt(v.date)}</span>${v.exam?'<em>+ pemeriksaan detail</em>':''}</div><dl><dt>Anamnesa</dt><dd>${esc(v.anamnesa).replace(/\n/g,'<br>')}</dd><dt>Diagnosa</dt><dd>${esc(v.dx.join(', '))}</dd><dt>Terapi</dt><dd>${esc(v.terapi).replace(/\n/g,'<br>')}</dd></dl></div>`).join('');
+  if(!pet.visits.length)return '<div class="empty">No visits yet.</div>';
+  return pet.visits.map(v=>`
+    <div class="v">
+      <div class="d">
+        <span>${fmt(v.date)}</span>
+        ${v.exam?'<em>+ pemeriksaan detail</em>':''}
+      </div>
+      <dl>
+        <dt>History</dt><dd>${esc(v.anamnesa).replace(/\n/g,'<br>')}</dd>
+        <dt>Diagnosis</dt><dd>${esc(v.dx.join(', '))}</dd>
+        <dt>Treatment</dt><dd>${esc(v.terapi).replace(/\n/g,'<br>')}</dd>
+      </dl>
+    </div>`).join('');
 }
+
 function openPet(id){
   pet=PETS.find(p=>p.id===id);log('buka pasien '+pet.name);
+  updateNav('pet');
   draft={date:today(),anamnesa:'',terapi:'',dx:[],exam:null};sugg=[];loading=false;typed=false;
   $('#main').innerHTML=`
-  <div class="ident"><span class="pet">${esc(pet.name)}</span><span class="bsas">${esc(pet.breed)} · ${pet.sex} · ${esc(pet.age)} · ${esc(pet.detail)}</span><span class="own">${esc(pet.owner)} · ${esc(pet.phone)} · ${esc(pet.address)}</span></div>
+  <div class="page-head">
+    <h1 class="page-title">Rekam medis <span>${esc(pet.name)}</span></h1>
+    <button type="button" class="btn" id="back-list">← Daftar pasien</button>
+  </div>
+
+  <div class="ident">
+    <div class="ident-left">
+      <div class="ident-avatar">${esc(pet.name.slice(0,2).toUpperCase())}</div>
+      <div>
+        <span class="pet">${esc(pet.name)}</span>
+        <span class="bsas">${esc(pet.species)} · ${esc(pet.breed)} · ${pet.sex} · ${esc(pet.age)} · ${esc(pet.detail)}</span>
+      </div>
+    </div>
+    <div class="ident-right">
+      <span class="own">${esc(pet.owner)}</span>
+      <span class="own">${esc(pet.phone)}</span>
+      <span class="own">${esc(pet.address)}</span>
+    </div>
+  </div>
   
   <div class="cols">
-   <section class="card"><h2>Riwayat kunjungan</h2><div class="hist" id="hist">${histHTML()}</div></section>
-   <section class="card"><h2>Kunjungan baru</h2>
-    <div class="f-row"><label class="f" for="dt">Tanggal</label><input class="in" id="dt" type="date" style="max-width:190px" value="${draft.date}"></div>
-    <div class="f-row"><label class="f" for="an">Anamnesa</label><textarea class="an" id="an" placeholder="Keluhan dan riwayat dari pemilik"></textarea></div>
-    <div class="f-row"><label class="f" for="dxin">Diagnosa</label><input class="in" id="dxin" placeholder="Ketik diagnosa lalu Enter" autocomplete="off">
+   <section class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Visit history</h2>
+        <p class="card-sub">Exam records &amp; treatment history</p>
+      </div>
+      <span class="pill-badge accent">${pet.visits.length} Kunjungan</span>
+    </div>
+    <div class="hist" id="hist">${histHTML()}</div>
+   </section>
+
+   <section class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Kunjungan baru</h2>
+        <p class="card-sub">Catat keluhan, diagnosa, dan rencana terapi</p>
+      </div>
+      <div class="circle-badge" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      </div>
+    </div>
+    <div class="f-row"><label class="f" for="dt">Date</label><input class="in" id="dt" type="date" style="max-width:200px" value="${draft.date}"></div>
+    <div class="f-row"><label class="f" for="an">History</label><textarea class="an" id="an" placeholder="Owner-reported complaint and history"></textarea></div>
+    <div class="f-row"><label class="f" for="dxin">Diagnosis</label><input class="in" id="dxin" placeholder="Type a diagnosis and press Enter" autocomplete="off">
       <div class="dxbox" id="dxbox"></div><div id="sug"></div></div>
-    <div class="f-row"><label class="f" for="te">Terapi</label><textarea class="te" id="te" placeholder="Tindakan dan obat"></textarea></div>
-    <div class="actions"><button class="btn" id="exam">Pemeriksaan detail…</button><button class="btn p" id="save">Simpan kunjungan</button></div>
-   </section></div>`;
+    <div class="f-row"><label class="f" for="te">Treatment</label><textarea class="te" id="te" placeholder="Procedures and medications"></textarea></div>
+    <div class="actions"><button class="btn" id="exam">Detailed exam…</button><button class="btn p" id="save">Save visit</button></div>
+   </section>
+  </div>`;
+
+  $('#back-list').onclick=()=>{$('#q').value='';renderHome()};
   $('#dt').onchange=e=>draft.date=e.target.value;
   $('#an').oninput=e=>{draft.anamnesa=e.target.value;if(!typed){typed=true;log('mulai mengetik anamnesa')}};
   $('#te').oninput=e=>draft.terapi=e.target.value;
@@ -178,43 +1122,59 @@ function openPet(id){
   $('#exam').onclick=openExam;$('#save').onclick=saveVisit;
   renderDx();renderSug();
 }
+
 function addDx(t,src){if(!draft.dx.includes(t))draft.dx.push(t);log(`diagnosa ditambah (${src}): ${t}`);renderDx()}
 function renderDx(){$('#dxbox').innerHTML=draft.dx.map((t,i)=>`<span class="chip">✓ ${esc(t)}<button aria-label="Hapus ${esc(t)}" data-i="${i}">×</button></span>`).join('');
   $('#dxbox').querySelectorAll('button').forEach(b=>b.onclick=()=>{log('diagnosa dihapus: '+draft.dx[b.dataset.i]);draft.dx.splice(b.dataset.i,1);renderDx()})}
+
 function renderSug(){const b=$('#sug');if(!b)return;
   if(loading){b.innerHTML='<div class="sug"><span class="dots">Menyusun saran</span></div>';return}
   if(!sugg.length){b.innerHTML='';return}
   b.innerHTML=`<div class="sug">${sugg.map((s,i)=>`<div class="it"><span>? ${esc(s)}</span><span><button class="btn s" data-a="${i}">Tambah</button></span></div>`).join('')}</div>`;
   b.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const s=sugg[x.dataset.a];sugg.splice(x.dataset.a,1);addDx(s,'saran');renderSug()});
 }
+
 function saveVisit(){
   if(!draft.anamnesa.trim()&&!draft.dx.length){toast('Isi anamnesa atau diagnosa dulu');return}
-  pet.visits.unshift({date:draft.date,anamnesa:draft.anamnesa,dx:draft.dx.length?draft.dx:['(belum ada)'],terapi:draft.terapi,exam:draft.exam});
-  log('kunjungan disimpan untuk '+pet.name);toast('Kunjungan disimpan');
+  pet.visits.unshift({date:draft.date,anamnesa:draft.anamnesa,dx:draft.dx.length?draft.dx:['(none)'],terapi:draft.terapi,exam:draft.exam});
+  log('visit saved for '+pet.name);toast('Visit saved');
   const id=pet.id;openPet(id);
 }
+
 function openExam(){
   log('buka pemeriksaan detail');
   const e=draft.exam||{v:{},s:{}};
   const o=document.createElement('div');o.className='ov';
-  o.innerHTML=`<div class="modal" role="dialog" aria-label="Pemeriksaan detail"><h2>Pemeriksaan detail · ${esc(pet.name)}</h2>
-   <div class="vit">${[['bb','Berat (kg)'],['suhu','Suhu (°C)'],['hr','HR'],['rr','RR'],['crt','CRT'],['mm','MM']].map(([k,l])=>`<div><label class="f" for="v_${k}">${l}</label><input class="in" id="v_${k}" value="${esc(e.v[k]||'')}"></div>`).join('')}</div>
-   <div style="margin-bottom:8px"><button class="btn s" id="allnorm">Tandai semua normal</button></div>
+  o.innerHTML=`<div class="modal" role="dialog" aria-label="Detailed exam">
+   <div class="card-head">
+     <div>
+       <h2 class="card-title">Detailed exam · ${esc(pet.name)}</h2>
+       <p class="card-sub">Vital signs and physical exam by organ system</p>
+     </div>
+     <button class="btn s" id="allnorm">Tandai semua normal</button>
+   </div>
+   <div class="vit">${[['bb','Berat (kg)'],['suhu','Suhu (°C)'],['hr','HR'],['rr','RR'],['crt','CRT'],['mm','MM']].map(([k,l])=>`<div class="vit-item"><label class="f" for="v_${k}">${l}</label><input class="in" id="v_${k}" value="${esc(e.v[k]||'')}"></div>`).join('')}</div>
    <div class="sys">${EXAM_SYS.map((n,i)=>`<div class="sy"><label><input type="checkbox" id="n${i}" ${e.s[i]?.n?'checked':''}> ${i+1}. ${n}: Normal</label><input class="in" id="t${i}" placeholder="Temuan lain" value="${esc(e.s[i]?.t||'')}"></div>`).join('')}</div>
-   <div class="actions" style="margin-top:14px"><button class="btn" id="cx">Batal</button><button class="btn p" id="ok">Simpan pemeriksaan</button></div></div>`;
+   <div class="actions" style="margin-top:16px"><button class="btn" id="cx">Cancel</button><button class="btn p" id="ok">Save exam</button></div></div>`;
   document.body.appendChild(o);
   o.querySelector('#allnorm').onclick=()=>EXAM_SYS.forEach((_,i)=>o.querySelector('#n'+i).checked=true);
   o.querySelector('#cx').onclick=()=>{log('pemeriksaan detail dibatalkan');o.remove()};
   o.querySelector('#ok').onclick=()=>{const v={},s={};['bb','suhu','hr','rr','crt','mm'].forEach(k=>v[k]=o.querySelector('#v_'+k).value);
     EXAM_SYS.forEach((_,i)=>s[i]={n:o.querySelector('#n'+i).checked,t:o.querySelector('#t'+i).value});
-    draft.exam={v,s};log('pemeriksaan detail disimpan');toast('Pemeriksaan detail ditambahkan ke kunjungan');o.remove();$('#exam').textContent='Pemeriksaan detail ✓'};
+    draft.exam={v,s};log('detailed exam saved');toast('Detailed exam added to visit');o.remove();
+    const exBtn=$('#exam');
+    exBtn.textContent='Detailed exam ✓';
+    exBtn.style.background='var(--lime-soft)';
+    exBtn.style.borderColor='var(--lime-border)';
+    exBtn.style.color='var(--lime-ink)';
+  };
 }
 
 /* Operator (Wizard of Oz) */
 $('#presets').innerHTML=PRESETS.map(p=>`<button data-p="${esc(p)}">${esc(p)}</button>`).join('');
 $('#tasks').innerHTML=TASKS.map((t,i)=>`<div style="margin-bottom:4px">${esc(t)} <button data-t="${i}">Mulai</button></div>`).join('');
 let pick=new Set();
-$('#presets').onclick=e=>{const p=e.target.dataset.p;if(!p)return;pick.has(p)?pick.delete(p):pick.add(p);e.target.style.outline=pick.has(p)?'2px solid #9fe':'none'};
+$('#presets').onclick=e=>{const p=e.target.dataset.p;if(!p)return;pick.has(p)?pick.delete(p):pick.add(p);e.target.style.outline=pick.has(p)?'2px solid #a3e635':'none'};
 $('#lag').oninput=e=>$('#lagv').textContent=e.target.value;
 $('#send').onclick=()=>{
   const extra=$('#custom').value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -225,7 +1185,7 @@ $('#send').onclick=()=>{
 $('#clr').onclick=()=>{sugg=[];loading=false;clearTimeout(timer);renderSug();log('[operator] saran dihapus')};
 $('#tasks').onclick=e=>{const i=e.target.dataset.t;if(i===undefined)return;
   if(taskT[i]){const s=((Date.now()-taskT[i])/1000).toFixed(1);log(`[tugas ${+i+1}] selesai dalam ${s}s`);delete taskT[i];e.target.textContent='Mulai'}
-  else{taskT[i]=Date.now();log(`[tugas ${+i+1}] mulai`);e.target.textContent='Selesai'}};
+  else{taskT[i]=Date.now();log(`[task ${+i+1}] started`);e.target.textContent='Complete'}};
 $('#copylog').onclick=()=>{const t=logs.join('\n');navigator.clipboard?.writeText(t).then(()=>toast('Log disalin')).catch(()=>{const r=document.createRange();r.selectNodeContents($('#log'));getSelection().removeAllRanges();getSelection().addRange(r)})};
 document.addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();$('#op').hidden=!$('#op').hidden}});
 let taps=0,tt;$('#brand').addEventListener('click',()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,700);if(taps>=5){taps=0;$('#op').hidden=!$('#op').hidden}});
@@ -233,4 +1193,5 @@ let taps=0,tt;$('#brand').addEventListener('click',()=>{taps++;clearTimeout(tt);
 renderHome();
 </script>
 
-</body></html>
+</body>
+</html>

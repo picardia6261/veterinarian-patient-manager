@@ -1,9 +1,11 @@
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 from http.server import ThreadingHTTPServer
@@ -51,7 +53,7 @@ class ApiTests(unittest.TestCase):
         status, pet = self.request(
             "/api/patients",
             "POST",
-            {"client_id": owner["id"], "name": "Milo", "species": "Kucing"},
+            {"client_id": owner["id"], "name": "Milo", "species": "Cat"},
         )
         self.assertEqual(status, 201)
         return owner, pet
@@ -88,15 +90,105 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(updated["status"], "completed")
 
+    def test_appointments_can_be_archived_searched_and_restored(self):
+        _, pet = self.register_owner_and_pet()
+        day = date.today().isoformat()
+        status, appointment = self.request(
+            "/api/appointments",
+            "POST",
+            {"patient_id": pet["id"], "date": day, "time": "10:30"},
+        )
+        self.assertEqual(status, 201)
+        status, archived = self.request(
+            "/api/appointments/%s" % appointment["id"],
+            "PATCH",
+            {"archived": True},
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(archived["archived"])
+
+        status, appointments = self.request("/api/appointments?date=" + day)
+        self.assertEqual(status, 200)
+        self.assertEqual(appointments, [])
+        status, matches = self.request("/api/appointments/archive?q=Rina")
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in matches], [appointment["id"]])
+        status, matches = self.request("/api/appointments/archive?q=Milo")
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in matches], [appointment["id"]])
+        status, matches = self.request("/api/appointments/archive?q=unknown")
+        self.assertEqual(status, 200)
+        self.assertEqual(matches, [])
+        status, matches = self.request("/api/appointments/archive?date=" + day)
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in matches], [appointment["id"]])
+        status, response = self.request("/api/appointments/archive?date=invalid")
+        self.assertEqual(status, 400)
+        self.assertIn("date", response["error"].lower())
+
+        status, restored = self.request(
+            "/api/appointments/%s" % appointment["id"],
+            "PATCH",
+            {"archived": False},
+        )
+        self.assertEqual(status, 200)
+        self.assertFalse(restored["archived"])
+        status, appointments = self.request("/api/appointments?date=" + day)
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in appointments], [appointment["id"]])
+        status, updated = self.request(
+            "/api/appointments/%s" % appointment["id"],
+            "PATCH",
+            {"status": "completed"},
+        )
+        self.assertEqual(status, 200)
+        status, appointments = self.request("/api/appointments?date=" + day)
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in appointments], [appointment["id"]])
+        status, history = self.request("/api/appointments/archive?date=" + day)
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in history], [appointment["id"]])
+
+    def test_existing_appointments_are_migrated_as_unarchived(self):
+        legacy_database = Path(self.temp.name) / "legacy.sqlite3"
+        server.DATABASE = legacy_database
+        with closing(sqlite3.connect(legacy_database)) as db:
+            with db:
+                db.executescript(
+                    """
+                    CREATE TABLE clients (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL);
+                    CREATE TABLE patients (
+                        id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL,
+                        name TEXT NOT NULL, species TEXT NOT NULL
+                    );
+                    CREATE TABLE appointments (
+                        id INTEGER PRIMARY KEY, patient_id INTEGER NOT NULL,
+                        scheduled_at TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+                        status TEXT NOT NULL DEFAULT 'scheduled'
+                    );
+                    INSERT INTO clients (id, name, phone) VALUES (1, 'Rina Putri', '08123456789');
+                    INSERT INTO patients (id, client_id, name, species) VALUES (1, 1, 'Milo', 'Cat');
+                    INSERT INTO appointments (id, patient_id, scheduled_at)
+                        VALUES (1, 1, '2026-12-10T10:30');
+                    """
+                )
+
+        server.initialize_database()
+        with closing(sqlite3.connect(legacy_database)) as db:
+            archived = db.execute(
+                "SELECT archived FROM appointments WHERE id = 1"
+            ).fetchone()[0]
+        self.assertEqual(archived, 0)
+
     def test_invalid_registration_and_schedule_date_are_rejected(self):
         status, response = self.request(
             "/api/clients", "POST", {"name": "", "phone": ""}
         )
         self.assertEqual(status, 400)
-        self.assertIn("wajib", response["error"])
+        self.assertIn("required", response["error"].lower())
         status, response = self.request("/api/appointments?date=invalid")
         self.assertEqual(status, 400)
-        self.assertIn("tanggal", response["error"].lower())
+        self.assertIn("date", response["error"].lower())
 
     def test_checkup_details_are_saved_and_returned_in_patient_history(self):
         _, pet = self.register_owner_and_pet()
